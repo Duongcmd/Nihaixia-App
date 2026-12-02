@@ -2,6 +2,8 @@ import 'package:flutter/material.dart';
 import 'package:sxwnl_spa_dart/sxwnl_spa_dart.dart' show LunarDate, AstroDateTime;
 
 import '../data/xiaoliuren_data.dart';
+import '../i18n/i18n.dart';
+import '../widgets/translate_controls.dart';
 
 /// 时辰索引（0=子 … 11=亥）→ 时辰数（子=1 … 亥=12）。
 int _hourNumberOfIndex(int i) => i + 1;
@@ -26,6 +28,9 @@ class _XiaoliurenScreenState extends State<XiaoliurenScreen> {
   int _shiChen = _shiChenIndexOfHour(DateTime.now().hour);
   XiaoliurenRule _rule = XiaoliurenRule.common;
   XiaoliurenChart? _chart;
+  late final FieldTranslator _ft = FieldTranslator(() {
+    if (mounted) setState(() {});
+  });
 
   @override
   void initState() {
@@ -50,14 +55,26 @@ class _XiaoliurenScreenState extends State<XiaoliurenScreen> {
   void _compute() {
     final lunar = LunarDate.fromSolar(
         AstroDateTime(_date.year, _date.month, _date.day, 12, 0, 0));
+    final c = computeXiaoliuren(
+      lunarMonth: lunar.month,
+      lunarDay: lunar.day,
+      hourNumber: _hourNumberOfIndex(_shiChen),
+      rule: _rule,
+    );
     setState(() {
-      _chart = computeXiaoliuren(
-        lunarMonth: lunar.month,
-        lunarDay: lunar.day,
-        hourNumber: _hourNumberOfIndex(_shiChen),
-        rule: _rule,
-      );
+      _chart = c;
     });
+    _runTranslate();
+  }
+
+  void _runTranslate() {
+    final c = _chart;
+    if (c == null) return;
+    _ft.run([
+      xiaoliurenVerse(c.hour.palace, _rule),
+      xiaoliurenVerse(c.month.palace, _rule),
+      xiaoliurenVerse(c.day.palace, _rule),
+    ]);
   }
 
   @override
@@ -65,12 +82,18 @@ class _XiaoliurenScreenState extends State<XiaoliurenScreen> {
     final cs = Theme.of(context).colorScheme;
     final c = _chart;
     return Scaffold(
-      appBar: AppBar(title: const Text('小六壬')),
+      appBar: AppBar(
+        title: Text(tr('小六壬')),
+        actions: [
+          TranslateModeButton(onChanged: (_) => _runTranslate()),
+        ],
+      ),
       body: ListView(
         padding: const EdgeInsets.all(16),
         children: [
           _disclaimer(cs),
           const SizedBox(height: 12),
+          FieldTranslationBanner(translator: _ft, onRetry: _runTranslate),
           Card(
             child: Padding(
               padding: const EdgeInsets.all(16),
@@ -96,7 +119,7 @@ class _XiaoliurenScreenState extends State<XiaoliurenScreen> {
                           12,
                           (i) => DropdownMenuItem(
                             value: i,
-                            child: Text('${_kShiChenNames[i]}时'),
+                            child: Text('${termShort(_kShiChenNames[i])} (${tr('时')})'),
                           ),
                         ),
                         onChanged: (v) {
@@ -109,14 +132,14 @@ class _XiaoliurenScreenState extends State<XiaoliurenScreen> {
                   ),
                   const SizedBox(height: 8),
                   SegmentedButton<XiaoliurenRule>(
-                    segments: const [
+                    segments: [
                       ButtonSegment(
                         value: XiaoliurenRule.common,
-                        label: Text('通行掌诀'),
+                        label: Text(tr('通行掌诀')),
                       ),
                       ButtonSegment(
                         value: XiaoliurenRule.duoneng,
-                        label: Text('《多能鄙事》'),
+                        label: Text(tr('《多能鄙事》')),
                       ),
                     ],
                     selected: {_rule},
@@ -127,7 +150,7 @@ class _XiaoliurenScreenState extends State<XiaoliurenScreen> {
                   ),
                   const SizedBox(height: 4),
                   Text(
-                    '口径：${_rule.source}',
+                    '${tr('口径')}：${trTokens(_rule.source)}',
                     style: TextStyle(fontSize: 11, color: cs.onSurfaceVariant),
                   ),
                 ],
@@ -139,15 +162,16 @@ class _XiaoliurenScreenState extends State<XiaoliurenScreen> {
             _hitCard(
               cs,
               hit: c.hour,
-              role: '正时（主断）',
+              fieldKey: 'hour',
+              role: tr('正时（主断）'),
               highlight: true,
-              lunar: '农历${c.lunarMonth}月${c.lunarDay}日 '
-                  '${_kShiChenNames[c.hourNumber - 1]}时',
+              lunar: '${tr('农历')} ${c.lunarMonth}/${c.lunarDay} '
+                  '${termShort(_kShiChenNames[c.hourNumber - 1])}',
             ),
             const SizedBox(height: 12),
-            _hitCard(cs, hit: c.month, role: '月宫', highlight: false),
+            _hitCard(cs, hit: c.month, fieldKey: 'month', role: tr('月宫'), highlight: false),
             const SizedBox(height: 12),
-            _hitCard(cs, hit: c.day, role: '日宫', highlight: false),
+            _hitCard(cs, hit: c.day, fieldKey: 'day', role: tr('日宫'), highlight: false),
             const SizedBox(height: 12),
             _palaceStrip(cs, c),
             const SizedBox(height: 12),
@@ -171,8 +195,8 @@ class _XiaoliurenScreenState extends State<XiaoliurenScreen> {
           const SizedBox(width: 8),
           Expanded(
             child: Text(
-              '小六壬时间课。作者与成书年代无可靠版本学证据，仅取可复核的顺数规则。'
-              '属民俗文化参考，非吉凶指令。',
+              tr('小六壬时间课。作者与成书年代无可靠版本学证据，仅取可复核的顺数规则。'
+                  '属民俗文化参考，非吉凶指令。'),
               style: TextStyle(fontSize: 12, color: cs.onTertiaryContainer),
             ),
           ),
@@ -184,11 +208,12 @@ class _XiaoliurenScreenState extends State<XiaoliurenScreen> {
   Widget _hitCard(
     ColorScheme cs, {
     required XiaoliurenHit hit,
+    required String fieldKey,
     required String role,
     required bool highlight,
     String? lunar,
   }) {
-    final verse = xiaoliurenVerse(hit.palace, _rule);
+    final verse = _ft.show(xiaoliurenVerse(hit.palace, _rule));
     return Card(
       elevation: highlight ? 3 : 1,
       color: highlight ? cs.primaryContainer.withValues(alpha: 0.35) : null,
@@ -216,7 +241,7 @@ class _XiaoliurenScreenState extends State<XiaoliurenScreen> {
                         textBaseline: TextBaseline.alphabetic,
                         children: [
                           Text(
-                            hit.palace.name,
+                            term(hit.palace.name),
                             style: TextStyle(
                               fontSize: 22,
                               fontWeight: FontWeight.bold,
@@ -224,10 +249,13 @@ class _XiaoliurenScreenState extends State<XiaoliurenScreen> {
                             ),
                           ),
                           const SizedBox(width: 8),
-                          Text(
-                            '${hit.palace.deity}主事',
-                            style: TextStyle(
-                                fontSize: 12, color: cs.onSurfaceVariant),
+                          Flexible(
+                            child: Text(
+                              trf('{0}主事', [termShort(hit.palace.deity)]),
+                              overflow: TextOverflow.ellipsis,
+                              style: TextStyle(
+                                  fontSize: 12, color: cs.onSurfaceVariant),
+                            ),
                           ),
                         ],
                       ),
@@ -253,7 +281,7 @@ class _XiaoliurenScreenState extends State<XiaoliurenScreen> {
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
-        Text('六宫顺序', style: TextStyle(fontSize: 13, color: cs.onSurfaceVariant)),
+        Text(tr('六宫顺序'), style: TextStyle(fontSize: 13, color: cs.onSurfaceVariant)),
         const SizedBox(height: 6),
         Wrap(
           spacing: 6,
@@ -268,7 +296,7 @@ class _XiaoliurenScreenState extends State<XiaoliurenScreen> {
                 borderRadius: BorderRadius.circular(8),
               ),
               child: Text(
-                p.name,
+                termShort(p.name),
                 style: TextStyle(
                   fontSize: 13,
                   fontWeight: on ? FontWeight.bold : FontWeight.normal,
@@ -284,7 +312,7 @@ class _XiaoliurenScreenState extends State<XiaoliurenScreen> {
 
   Widget _trace(ColorScheme cs, XiaoliurenChart c) {
     String row(String label, int steps, XiaoliurenHit hit) =>
-        '$label：顺数 $steps 步 → 第 ${hit.index + 1} 宫 ${hit.palace.name}';
+        '$label：${trf('顺数 {0} 步 → 第 {1} 宫 {2}', [steps, hit.index + 1, termShort(hit.palace.name)])}';
     return Container(
       width: double.infinity,
       padding: const EdgeInsets.all(12),
@@ -295,16 +323,16 @@ class _XiaoliurenScreenState extends State<XiaoliurenScreen> {
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          Text('推算过程',
+          Text(tr('推算过程'),
               style: TextStyle(
                   fontSize: 11,
                   fontWeight: FontWeight.w600,
                   color: cs.onSurfaceVariant)),
           const SizedBox(height: 4),
           Text(
-            '月宫 ${row('', c.lunarMonth - 1, c.month).substring(1)}\n'
-            '日宫 ${row('', c.lunarMonth + c.lunarDay - 2 + c.rule.dayStartOffset, c.day).substring(1)}\n'
-            '时宫 ${row('', c.lunarMonth + c.lunarDay + c.hourNumber - 3 + c.rule.dayStartOffset, c.hour).substring(1)}',
+            '${row(tr('月宫'), c.lunarMonth - 1, c.month)}\n'
+            '${row(tr('日宫'), c.lunarMonth + c.lunarDay - 2 + c.rule.dayStartOffset, c.day)}\n'
+            '${row(tr('时宫'), c.lunarMonth + c.lunarDay + c.hourNumber - 3 + c.rule.dayStartOffset, c.hour)}',
             style: const TextStyle(fontSize: 12, height: 1.6),
           ),
         ],

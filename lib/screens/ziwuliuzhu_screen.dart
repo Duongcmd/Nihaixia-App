@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:nihaisha_app/services/ziwuliuzhu_engine.dart' as eng;
+import '../i18n/i18n.dart';
 
 class ZiWuLiuZhuScreen extends StatefulWidget {
   const ZiWuLiuZhuScreen({super.key});
@@ -137,17 +138,17 @@ class _ZiWuLiuZhuScreenState extends State<ZiWuLiuZhuScreen>
   Widget build(BuildContext context) {
     return Scaffold(
       appBar: AppBar(
-        title: const Text('中医时辰开穴综合计算器'),
+        title: Text(tr('中医时辰开穴综合计算器')),
         // controller 必须显式传入：否则 TabBar 自建内部 controller，与
         // TabBarView 的 _tabController 脱钩——点 Tab 不切页、滑页 Tab 不动。
         bottom: TabBar(
           controller: _tabController,
           isScrollable: true,
-          tabs: const [
-            Tab(text: '纳子法'),
-            Tab(text: '纳甲法'),
-            Tab(text: '灵龟八法'),
-            Tab(text: '飞腾八法'),
+          tabs: [
+            Tab(text: tr('纳子法')),
+            Tab(text: tr('纳甲法')),
+            Tab(text: tr('灵龟八法')),
+            Tab(text: tr('飞腾八法')),
           ],
         ),
       ),

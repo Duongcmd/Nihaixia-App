@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 
+import 'package:nihaisha_app/i18n/i18n.dart';
 import 'package:nihaisha_app/services/bazi_service.dart';
 
 /// 八字大运 / 流年卡：起运行 + 横向大运步骤条 + 选中步展开 10 流年。
@@ -31,7 +32,7 @@ class _BaZiFortuneCardState extends State<BaZiFortuneCard> {
                 Icon(Icons.timeline, color: cs.primary),
                 const SizedBox(width: 8),
                 Text(
-                  '大运 · 流年',
+                  tr('大运 · 流年'),
                   style: TextStyle(
                     fontSize: 16,
                     fontWeight: FontWeight.bold,
@@ -42,14 +43,15 @@ class _BaZiFortuneCardState extends State<BaZiFortuneCard> {
             ),
             const SizedBox(height: 8),
             Text(
-              '${f.startAge.toStringAsFixed(1)} 岁起运，交运于 '
-              '${f.qiYunTime.year}-${f.qiYunTime.month.toString().padLeft(2, '0')}-'
-              '${f.qiYunTime.day.toString().padLeft(2, '0')}',
+              trf('{0} 岁起运，交运于 {1}', [
+                f.startAge.toStringAsFixed(1),
+                '${f.qiYunTime.year}-${f.qiYunTime.month.toString().padLeft(2, '0')}-${f.qiYunTime.day.toString().padLeft(2, '0')}',
+              ]),
               style: TextStyle(fontSize: 12, color: cs.onSurfaceVariant),
             ),
             const SizedBox(height: 8),
             SizedBox(
-              height: 86,
+              height: 92,
               child: ListView.separated(
                 scrollDirection: Axis.horizontal,
                 itemCount: f.decades.length,
@@ -62,7 +64,7 @@ class _BaZiFortuneCardState extends State<BaZiFortuneCard> {
                     onTap: () =>
                         setState(() => _selected = selected ? null : d.index),
                     child: Container(
-                      width: 72,
+                      width: 82,
                       decoration: BoxDecoration(
                         color: selected
                             ? cs.primaryContainer
@@ -75,15 +77,15 @@ class _BaZiFortuneCardState extends State<BaZiFortuneCard> {
                       child: Column(
                         mainAxisAlignment: MainAxisAlignment.center,
                         children: [
-                          Text('第${d.index}运',
+                          Text(trf('第{0}运', [d.index]),
                               style: TextStyle(
                                   fontSize: 10, color: cs.onSurfaceVariant)),
                           const SizedBox(height: 2),
-                          Text(d.ganZhi,
+                          Text(termShort(d.ganZhi),
                               style: const TextStyle(
-                                  fontSize: 17, fontWeight: FontWeight.bold)),
+                                  fontSize: 14, fontWeight: FontWeight.bold)),
                           const SizedBox(height: 2),
-                          Text('${d.startAge}–${d.endAge}岁',
+                          Text(trf('{0}–{1}岁', [d.startAge, d.endAge]),
                               style: TextStyle(
                                   fontSize: 10, color: cs.onSurfaceVariant)),
                         ],
@@ -118,7 +120,7 @@ class _BaZiFortuneCardState extends State<BaZiFortuneCard> {
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          Text('第${d.index}运 ${d.ganZhi} · 流年',
+          Text('${trf("第{0}运", [d.index])} ${termShort(d.ganZhi)} · ${tr("流年")}',
               style: const TextStyle(fontSize: 12, fontWeight: FontWeight.bold)),
           const SizedBox(height: 6),
           Wrap(
@@ -134,7 +136,7 @@ class _BaZiFortuneCardState extends State<BaZiFortuneCard> {
                     borderRadius: BorderRadius.circular(8),
                   ),
                   child: Text(
-                    '${y.year} ${y.ganZhi}',
+                    '${y.year} ${termShort(y.ganZhi)}',
                     style: const TextStyle(fontSize: 12),
                   ),
                 ),

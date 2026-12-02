@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import '../widgets/state_view.dart';
+import '../i18n/i18n.dart';
 import 'package:nihaisha_app/data/saved_chart_repository.dart';
 import 'package:nihaisha_app/screens/ziwei_chart_screen.dart';
 import 'package:nihaisha_app/screens/bazi_paipan_screen.dart';
@@ -41,7 +42,7 @@ class _SavedChartsScreenState extends State<SavedChartsScreen> {
     _load();
     if (mounted) {
       ScaffoldMessenger.of(context).showSnackBar(
-        SnackBar(content: Text('已删除「${c.name}」')),
+        SnackBar(content: Text(trf('已删除「{0}」', [c.name]))),
       );
     }
   }
@@ -79,7 +80,7 @@ class _SavedChartsScreenState extends State<SavedChartsScreen> {
                 children: [
                   Expanded(
                     child: Text(
-                      '「${c.name}」用哪种方式排盘？',
+                      trf('「{0}」用哪种方式排盘？', [c.name]),
                       style: const TextStyle(
                         fontSize: 15,
                         fontWeight: FontWeight.bold,
@@ -92,7 +93,7 @@ class _SavedChartsScreenState extends State<SavedChartsScreen> {
             Padding(
               padding: const EdgeInsets.only(left: 16, right: 16, bottom: 4),
               child: Text(
-                '两种排盘共用同一生辰数据，选择后自动带入',
+                tr('两种排盘共用同一生辰数据，选择后自动带入'),
                 style: TextStyle(
                   fontSize: 12,
                   color: Theme.of(ctx).colorScheme.onSurfaceVariant,
@@ -102,15 +103,15 @@ class _SavedChartsScreenState extends State<SavedChartsScreen> {
             const Divider(height: 1),
             ListTile(
               leading: const Icon(Icons.auto_awesome_outlined),
-              title: const Text('紫微斗数排盘'),
-              subtitle: const Text('十二宫位 · 四化 · 大限流年'),
+              title: Text(tr('紫微斗数排盘')),
+              subtitle: Text(tr('十二宫位 · 四化 · 大限流年')),
               trailing: const Icon(Icons.chevron_right),
               onTap: () => Navigator.pop(ctx, 'ziwei'),
             ),
             ListTile(
               leading: const Icon(Icons.calendar_month_outlined),
-              title: const Text('八字排盘'),
-              subtitle: const Text('四柱 · 十神 · 大运 · 刑冲合害'),
+              title: Text(tr('八字排盘')),
+              subtitle: Text(tr('四柱 · 十神 · 大运 · 刑冲合害')),
               trailing: const Icon(Icons.chevron_right),
               onTap: () => Navigator.pop(ctx, 'bazi'),
             ),
@@ -153,14 +154,14 @@ class _SavedChartsScreenState extends State<SavedChartsScreen> {
   Widget build(BuildContext context) {
     final cs = Theme.of(context).colorScheme;
     return Scaffold(
-      appBar: AppBar(title: const Text('我的命盘库')),
+      appBar: AppBar(title: Text(tr('我的命盘库'))),
       body: _loading
           ? const Center(child: StateView.loading())
           : _charts.isEmpty
               ? Center(
                   child: StateView.empty(
-                    title: '还没有保存的命盘',
-                    hint: '在紫微 / 八字排盘页排盘后，点「添加到命盘库」即可收藏',
+                    title: tr('还没有保存的命盘'),
+                    hint: tr('在紫微 / 八字排盘页排盘后，点「添加到命盘库」即可收藏'),
                     icon: Icons.bookmark_outline,
                     fullScreen: false,
                   ),
@@ -198,9 +199,9 @@ class _SavedChartsScreenState extends State<SavedChartsScreen> {
                             c.isMale ? Icons.male_outlined : Icons.female_outlined,
                             color: cs.primary,
                           ),
-                          title: Text(c.name),
+                          title: Text(trTokens(c.name, compact: true)),
                           subtitle: Text(
-                            '$birth · ${c.cityName ?? "未记城市"}',
+                            '$birth · ${c.cityName ?? tr("未记城市")}',
                             style: TextStyle(color: cs.onSurfaceVariant),
                           ),
                           trailing: const Icon(Icons.chevron_right),

@@ -8,6 +8,7 @@ import '../data/database_helper.dart';
 import '../data/formula_repository.dart';
 import '../data/herb_repository.dart';
 import '../data/medical_case_data.dart';
+import '../i18n/i18n.dart';
 import '../widgets/medical_case_filter_bar.dart';
 import '../widgets/medical_case_list_card.dart';
 import 'medical_case_detail_screen.dart';
@@ -243,11 +244,11 @@ class _MedicalCaseLibraryScreenState extends State<MedicalCaseLibraryScreen> {
   Widget build(BuildContext context) {
     return Scaffold(
       appBar: AppBar(
-        title: const Text('倪师医案库'),
+        title: Text(tr('倪师医案库')),
         actions: [
           IconButton(
             icon: const Icon(Icons.insights),
-            tooltip: '数据统计',
+            tooltip: tr('数据统计'),
             onPressed: _openInsights,
           ),
         ],
@@ -261,7 +262,7 @@ class _MedicalCaseLibraryScreenState extends State<MedicalCaseLibraryScreen> {
           if (snapshot.hasError) {
             return Center(
               child: StateView.error(
-                title: '医案数据加载失败',
+                title: tr('医案数据加载失败'),
                 message: snapshot.error.toString(),
                 onRetry: _reload,
               ),
@@ -275,7 +276,7 @@ class _MedicalCaseLibraryScreenState extends State<MedicalCaseLibraryScreen> {
                 child: TextField(
                   controller: _searchCtrl,
                   decoration: InputDecoration(
-                    hintText: '搜索诊断 / 方剂 / 结果 / 倪师观点…',
+                    hintText: tr('搜索诊断 / 方剂 / 结果 / 倪师观点…'),
                     prefixIcon: const Icon(Icons.search, size: 20),
                     suffixIcon: _query.isNotEmpty
                         ? IconButton(
@@ -314,7 +315,7 @@ class _MedicalCaseLibraryScreenState extends State<MedicalCaseLibraryScreen> {
                       child: Padding(
                         padding: const EdgeInsets.symmetric(horizontal: 8),
                         child: Text(
-                          '共 ${filtered.length} / ${_all.length} 例',
+                          trf('共 {0} / {1} 例', [filtered.length, _all.length]),
                           style: TextStyle(
                             fontSize: 12,
                             color:

@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 
+import 'package:nihaisha_app/i18n/i18n.dart';
 import 'package:nihaisha_app/services/city_location_service.dart';
 
 /// 八字排盘的出生地点行：展示当前生效地点，点击弹出中文城市搜索对话框。
@@ -43,8 +44,9 @@ class BaZiLocationRow extends StatelessWidget {
             Expanded(
               child: Text(
                 hasLoc
-                    ? '真太阳时地点：$cityName（${lng!.toStringAsFixed(1)}°E）'
-                    : '未设置出生地点，按默认东经 120° 校正（点击选择城市）',
+                    ? trf('真太阳时地点：{0}（{1}°E）',
+                        [cityName, lng!.toStringAsFixed(1)])
+                    : tr('未设置出生地点，按默认东经 120° 校正（点击选择城市）'),
                 style: TextStyle(
                   fontSize: 12,
                   color: hasLoc ? cs.onSurface : cs.onSurfaceVariant,
@@ -98,16 +100,16 @@ class _CitySearchDialogState extends State<_CitySearchDialog> {
   @override
   Widget build(BuildContext context) {
     return AlertDialog(
-      title: const Text('选择出生城市'),
+      title: Text(tr('选择出生城市')),
       content: SizedBox(
         width: double.maxFinite,
         child: Column(
           mainAxisSize: MainAxisSize.min,
           children: [
             SegmentedButton<bool>(
-              segments: const [
-                ButtonSegment(value: true, label: Text('国内')),
-                ButtonSegment(value: false, label: Text('国外')),
+              segments: [
+                ButtonSegment(value: true, label: Text(tr('国内'))),
+                ButtonSegment(value: false, label: Text(tr('国外'))),
               ],
               selected: {_domestic},
               onSelectionChanged: (s) {
@@ -118,9 +120,9 @@ class _CitySearchDialogState extends State<_CitySearchDialog> {
             const SizedBox(height: 8),
             TextField(
               autofocus: true,
-              decoration: const InputDecoration(
-                hintText: '中文 / 英文搜索城市 / 省份',
-                prefixIcon: Icon(Icons.search),
+              decoration: InputDecoration(
+                hintText: tr('中文 / 英文搜索城市 / 省份'),
+                prefixIcon: const Icon(Icons.search),
                 isDense: true,
               ),
               onChanged: _search,
@@ -156,7 +158,7 @@ class _CitySearchDialogState extends State<_CitySearchDialog> {
       actions: [
         TextButton(
           onPressed: () => Navigator.pop(context),
-          child: const Text('取消'),
+          child: Text(tr('取消')),
         ),
       ],
     );

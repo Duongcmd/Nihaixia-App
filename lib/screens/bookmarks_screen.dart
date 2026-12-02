@@ -4,6 +4,7 @@ import '../utils/responsive.dart';
 import '../widgets/state_view.dart';
 import 'package:flutter/services.dart';
 import '../models/bookmark.dart';
+import '../i18n/i18n.dart';
 import '../data/database_helper.dart';
 import '../data/formula_repository.dart';
 import '../data/herb_repository.dart';
@@ -65,23 +66,23 @@ class _CreateFolderDialogState extends State<_CreateFolderDialog> {
   @override
   Widget build(BuildContext context) {
     return AlertDialog(
-      title: const Text('新建文件夹'),
+      title: Text(tr('新建文件夹')),
       content: TextField(
         controller: _controller,
-        decoration: const InputDecoration(
-          hintText: '输入文件夹名称',
-          border: OutlineInputBorder(),
+        decoration: InputDecoration(
+          hintText: tr('输入文件夹名称'),
+          border: const OutlineInputBorder(),
         ),
         autofocus: true,
       ),
       actions: [
         TextButton(
           onPressed: () => Navigator.pop(context),
-          child: const Text('取消'),
+          child: Text(tr('取消')),
         ),
         FilledButton(
           onPressed: _submit,
-          child: const Text('创建'),
+          child: Text(tr('创建')),
         ),
       ],
     );
@@ -284,7 +285,7 @@ class _BookmarksScreenState extends State<BookmarksScreen> {
 
     return Scaffold(
       appBar: AppBar(
-        title: const Text('收藏'),
+        title: Text(tr('收藏')),
         actions: [
           PopupMenuButton<String>(
             onSelected: (value) {
@@ -292,23 +293,23 @@ class _BookmarksScreenState extends State<BookmarksScreen> {
               if (value == 'new_folder') _showCreateFolderDialog();
             },
             itemBuilder: (context) => [
-              const PopupMenuItem(
+              PopupMenuItem(
                 value: 'new_folder',
                 child: Row(
                   children: [
-                    Icon(Icons.create_new_folder, size: 20),
-                    SizedBox(width: 8),
-                    Text('新建文件夹'),
+                    const Icon(Icons.create_new_folder, size: 20),
+                    const SizedBox(width: 8),
+                    Text(tr('新建文件夹')),
                   ],
                 ),
               ),
-              const PopupMenuItem(
+              PopupMenuItem(
                 value: 'export',
                 child: Row(
                   children: [
-                    Icon(Icons.copy, size: 20),
-                    SizedBox(width: 8),
-                    Text('导出收藏'),
+                    const Icon(Icons.copy, size: 20),
+                    const SizedBox(width: 8),
+                    Text(tr('导出收藏')),
                   ],
                 ),
               ),
@@ -332,7 +333,7 @@ class _BookmarksScreenState extends State<BookmarksScreen> {
                     Padding(
                       padding: const EdgeInsets.symmetric(horizontal: 4),
                       child: FilterChip(
-                        label: const Text('全部'),
+                        label: Text(tr('全部')),
                         selected: _selectedFolderId == null,
                         onSelected: (_) {
                           setState(() {
@@ -374,7 +375,7 @@ class _BookmarksScreenState extends State<BookmarksScreen> {
                     ...categories.map((cat) => Padding(
                           padding: const EdgeInsets.symmetric(horizontal: 4),
                           child: FilterChip(
-                            label: Text(cat),
+                            label: Text(tr(cat)),
                             selected: _selectedCategory == cat,
                             onSelected: (_) {
                               setState(() =>
@@ -390,8 +391,8 @@ class _BookmarksScreenState extends State<BookmarksScreen> {
             Expanded(
               child: _bookmarks.isEmpty
                   ? StateView.empty(
-                      title: '暂无收藏',
-                      hint: '在辨证结果或方剂详情中点击收藏',
+                      title: tr('暂无收藏'),
+                      hint: tr('在辨证结果或方剂详情中点击收藏'),
                       icon: Icons.bookmark_border,
                     )
                   : ListView.builder(
@@ -416,7 +417,7 @@ class _BookmarksScreenState extends State<BookmarksScreen> {
                               ),
                             ),
                             title: Text(
-                              b.title,
+                              term(b.title),
                               style: const TextStyle(
                                   fontWeight: FontWeight.bold, fontSize: 14),
                             ),

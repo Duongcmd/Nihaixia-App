@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import '../i18n/i18n.dart';
 import '../theme/app_colors.dart';
 
 class DosageConverterScreen extends StatefulWidget {
@@ -72,15 +73,15 @@ class _DosageConverterScreenState extends State<DosageConverterScreen> {
     final factors = _weightFactors[_standard];
     if (factors.containsKey(_unit)) {
       grams = input * factors[_unit]!;
-      return '${grams.toStringAsFixed(3).replaceAll(RegExp(r'\.?0+$'), '')} 克';
+      return '${grams.toStringAsFixed(3).replaceAll(RegExp(r'\.?0+$'), '')} ${tr('克')}';
     }
     if (_volumeFactors.containsKey(_unit)) {
       final ml = input * _volumeFactors[_unit]!;
-      return '${ml.toStringAsFixed(2).replaceAll(RegExp(r'\.?0+$'), '')} 毫升';
+      return '${ml.toStringAsFixed(2).replaceAll(RegExp(r'\.?0+$'), '')} ${tr('毫升')}';
     }
     if (_lengthFactors.containsKey(_unit)) {
       final cm = input * _lengthFactors[_unit]!;
-      return '${cm.toStringAsFixed(2).replaceAll(RegExp(r'\.?0+$'), '')} 厘米';
+      return '${cm.toStringAsFixed(2).replaceAll(RegExp(r'\.?0+$'), '')} ${tr('厘米')}';
     }
     return '—';
   }
@@ -97,16 +98,16 @@ class _DosageConverterScreenState extends State<DosageConverterScreen> {
     final result = _convert();
 
     return Scaffold(
-      appBar: AppBar(title: const Text('经方剂量换算器')),
+      appBar: AppBar(title: Text(tr('经方剂量换算器'))),
       body: ListView(
         padding: const EdgeInsets.all(16),
         children: [
           // 度量标准选择
-          Text('度量标准', style: TextStyle(fontSize: 12, color: colorScheme.onSurfaceVariant)),
+          Text(tr('度量标准'), style: TextStyle(fontSize: 12, color: colorScheme.onSurfaceVariant)),
           const SizedBox(height: 8),
           SegmentedButton<int>(
             segments: _standards.asMap().entries.map((e) {
-              return ButtonSegment<int>(value: e.key, label: Text(e.value));
+              return ButtonSegment<int>(value: e.key, label: Text(tr(e.value)));
             }).toList(),
             selected: {_standard},
             onSelectionChanged: (s) => setState(() => _standard = s.first),
@@ -122,9 +123,9 @@ class _DosageConverterScreenState extends State<DosageConverterScreen> {
                 child: TextField(
                   controller: _inputController,
                   keyboardType: const TextInputType.numberWithOptions(decimal: true),
-                  decoration: const InputDecoration(
-                    labelText: '数值',
-                    border: OutlineInputBorder(),
+                  decoration: InputDecoration(
+                    labelText: tr('数值'),
+                    border: const OutlineInputBorder(),
                     isDense: true,
                   ),
                   onChanged: (_) => setState(() {}),
@@ -135,18 +136,18 @@ class _DosageConverterScreenState extends State<DosageConverterScreen> {
                 flex: 2,
                 child: DropdownButtonFormField<String>(
                   initialValue: _unit,
-                  decoration: const InputDecoration(
-                    labelText: '单位',
-                    border: OutlineInputBorder(),
+                  decoration: InputDecoration(
+                    labelText: tr('单位'),
+                    border: const OutlineInputBorder(),
                     isDense: true,
                   ),
                   items: [
-                    DropdownMenuItem(enabled: false, child: Text('── 重量 ──', style: TextStyle(fontSize: 12, color: context.colors.onSurfaceVariant))),
-                    ..._weightUnits.map((u) => DropdownMenuItem(value: u, child: Text(u))),
-                    DropdownMenuItem(enabled: false, child: Text('── 容量 ──', style: TextStyle(fontSize: 12, color: context.colors.onSurfaceVariant))),
-                    ..._volumeUnits.map((u) => DropdownMenuItem(value: u, child: Text(u))),
-                    DropdownMenuItem(enabled: false, child: Text('── 长度 ──', style: TextStyle(fontSize: 12, color: context.colors.onSurfaceVariant))),
-                    ..._lengthUnits.map((u) => DropdownMenuItem(value: u, child: Text(u))),
+                    DropdownMenuItem(enabled: false, child: Text('── ${tr('重量')} ──', style: TextStyle(fontSize: 12, color: context.colors.onSurfaceVariant))),
+                    ..._weightUnits.map((u) => DropdownMenuItem(value: u, child: Text(termShort(u)))),
+                    DropdownMenuItem(enabled: false, child: Text('── ${tr('容量')} ──', style: TextStyle(fontSize: 12, color: context.colors.onSurfaceVariant))),
+                    ..._volumeUnits.map((u) => DropdownMenuItem(value: u, child: Text(termShort(u)))),
+                    DropdownMenuItem(enabled: false, child: Text('── ${tr('长度')} ──', style: TextStyle(fontSize: 12, color: context.colors.onSurfaceVariant))),
+                    ..._lengthUnits.map((u) => DropdownMenuItem(value: u, child: Text(termShort(u)))),
                   ],
                   onChanged: (v) {
                     if (v != null) setState(() => _unit = v);
@@ -165,7 +166,7 @@ class _DosageConverterScreenState extends State<DosageConverterScreen> {
               child: Column(
                 children: [
                   Text(
-                    '${_inputController.text} $_unit',
+                    '${_inputController.text} ${termShort(_unit)}',
                     style: TextStyle(fontSize: 16, color: colorScheme.onPrimaryContainer),
                   ),
                   const SizedBox(height: 4),
@@ -181,7 +182,7 @@ class _DosageConverterScreenState extends State<DosageConverterScreen> {
                   ),
                   const SizedBox(height: 4),
                   Text(
-                    '${_standards[_standard]}标准',
+                    '${tr(_standards[_standard])} ${tr('标准')}',
                     style: TextStyle(fontSize: 12, color: colorScheme.onPrimaryContainer.withValues(alpha: 0.7)),
                   ),
                 ],
@@ -194,8 +195,8 @@ class _DosageConverterScreenState extends State<DosageConverterScreen> {
           Card(
             child: ExpansionTile(
               leading: const Icon(Icons.science),
-              title: const Text('药物特殊换算（容积→重量）'),
-              subtitle: const Text('一升药物的实际重量'),
+              title: Text(tr('药物特殊换算（容积→重量）')),
+              subtitle: Text(tr('一升药物的实际重量')),
               children: [
                 Padding(
                   padding: const EdgeInsets.fromLTRB(16, 0, 16, 12),
@@ -206,15 +207,15 @@ class _DosageConverterScreenState extends State<DosageConverterScreen> {
                       2: FlexColumnWidth(1.5),
                     },
                     children: [
-                      const TableRow(children: [
-                        Padding(padding: EdgeInsets.symmetric(vertical: 6), child: Text('药物', style: TextStyle(fontWeight: FontWeight.bold, fontSize: 12))),
-                        Padding(padding: EdgeInsets.symmetric(vertical: 6), child: Text('容积', style: TextStyle(fontWeight: FontWeight.bold, fontSize: 12))),
-                        Padding(padding: EdgeInsets.symmetric(vertical: 6), child: Text('重量', style: TextStyle(fontWeight: FontWeight.bold, fontSize: 12))),
+                      TableRow(children: [
+                        Padding(padding: const EdgeInsets.symmetric(vertical: 6), child: Text(tr('药物'), style: const TextStyle(fontWeight: FontWeight.bold, fontSize: 12))),
+                        Padding(padding: const EdgeInsets.symmetric(vertical: 6), child: Text(tr('容积'), style: const TextStyle(fontWeight: FontWeight.bold, fontSize: 12))),
+                        Padding(padding: const EdgeInsets.symmetric(vertical: 6), child: Text(tr('重量'), style: const TextStyle(fontWeight: FontWeight.bold, fontSize: 12))),
                       ]),
                       ..._specialVolumeToWeight.map((row) => TableRow(
                         children: row.map((cell) => Padding(
                           padding: const EdgeInsets.symmetric(vertical: 5),
-                          child: Text(cell, style: const TextStyle(fontSize: 12)),
+                          child: Text(trTokens(cell), style: const TextStyle(fontSize: 12)),
                         )).toList(),
                       )),
                     ],
@@ -229,8 +230,8 @@ class _DosageConverterScreenState extends State<DosageConverterScreen> {
           Card(
             child: ExpansionTile(
               leading: const Icon(Icons.medication),
-              title: const Text('药物特殊换算（枚数→重量）'),
-              subtitle: const Text('以枚/个计的药物重量'),
+              title: Text(tr('药物特殊换算（枚数→重量）')),
+              subtitle: Text(tr('以枚/个计的药物重量')),
               children: [
                 Padding(
                   padding: const EdgeInsets.fromLTRB(16, 0, 16, 12),
@@ -241,15 +242,15 @@ class _DosageConverterScreenState extends State<DosageConverterScreen> {
                       2: FlexColumnWidth(1.5),
                     },
                     children: [
-                      const TableRow(children: [
-                        Padding(padding: EdgeInsets.symmetric(vertical: 6), child: Text('药物', style: TextStyle(fontWeight: FontWeight.bold, fontSize: 12))),
-                        Padding(padding: EdgeInsets.symmetric(vertical: 6), child: Text('数量', style: TextStyle(fontWeight: FontWeight.bold, fontSize: 12))),
-                        Padding(padding: EdgeInsets.symmetric(vertical: 6), child: Text('重量', style: TextStyle(fontWeight: FontWeight.bold, fontSize: 12))),
+                      TableRow(children: [
+                        Padding(padding: const EdgeInsets.symmetric(vertical: 6), child: Text(tr('药物'), style: const TextStyle(fontWeight: FontWeight.bold, fontSize: 12))),
+                        Padding(padding: const EdgeInsets.symmetric(vertical: 6), child: Text(tr('数量'), style: const TextStyle(fontWeight: FontWeight.bold, fontSize: 12))),
+                        Padding(padding: const EdgeInsets.symmetric(vertical: 6), child: Text(tr('重量'), style: const TextStyle(fontWeight: FontWeight.bold, fontSize: 12))),
                       ]),
                       ..._specialCountToWeight.map((row) => TableRow(
                         children: row.map((cell) => Padding(
                           padding: const EdgeInsets.symmetric(vertical: 5),
-                          child: Text(cell, style: const TextStyle(fontSize: 12)),
+                          child: Text(trTokens(cell), style: const TextStyle(fontSize: 12)),
                         )).toList(),
                       )),
                     ],

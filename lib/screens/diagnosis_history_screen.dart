@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import '../widgets/state_view.dart';
 import '../data/database_helper.dart';
+import '../i18n/i18n.dart';
 import '../widgets/meridian_icons.dart';
 import '../theme/app_colors.dart';
 
@@ -33,12 +34,12 @@ class _DiagnosisHistoryScreenState extends State<DiagnosisHistoryScreen> {
   Widget build(BuildContext context) {
     return Scaffold(
       appBar: AppBar(
-        title: const Text('诊断历史'),
+        title: Text(tr('诊断历史')),
         actions: [
           if (_records.isNotEmpty)
             IconButton(
               icon: const Icon(Icons.delete_outline),
-              tooltip: '清空历史',
+              tooltip: tr('清空历史'),
               onPressed: _confirmClear,
             ),
         ],
@@ -46,7 +47,7 @@ class _DiagnosisHistoryScreenState extends State<DiagnosisHistoryScreen> {
       body: _loading
           ? const Center(child: StateView.loading())
           : _records.isEmpty
-              ? const Center(child: StateView.empty(title: '暂无诊断记录', fullScreen: false))
+              ? Center(child: StateView.empty(title: tr('暂无诊断记录'), fullScreen: false))
               : ListView(
                   children: [
                     _buildTrendSection(),
@@ -83,7 +84,7 @@ class _DiagnosisHistoryScreenState extends State<DiagnosisHistoryScreen> {
             children: [
               const Icon(Icons.trending_up, size: 20),
               const SizedBox(width: 8),
-              Text('六经传变趋势',
+              Text(tr('六经传变趋势'),
                   style: Theme.of(context).textTheme.titleMedium),
             ],
           ),
@@ -102,7 +103,7 @@ class _DiagnosisHistoryScreenState extends State<DiagnosisHistoryScreen> {
                   Icon(_trendIcon(trend), size: 18, color: _trendColor(trend)),
                   const SizedBox(width: 8),
                   Expanded(
-                    child: Text(trend,
+                    child: Text(tr(trend),
                         style: TextStyle(
                             color: _trendColor(trend),
                             fontWeight: FontWeight.w600)),
@@ -133,7 +134,7 @@ class _DiagnosisHistoryScreenState extends State<DiagnosisHistoryScreen> {
             children: meridianOrder.reversed.map((m) {
               return SizedBox(
                 height: 25,
-                child: Text(m,
+                child: Text(termShort(m),
                     style: TextStyle(
                         fontSize: 10,
                         color: _meridianColor(m),
@@ -238,9 +239,9 @@ class _DiagnosisHistoryScreenState extends State<DiagnosisHistoryScreen> {
             child: Icon(meridianIcon(meridian),
                 size: 16, color: context.colors.meridianColor(meridian)),
           ),
-          title: Text('$meridian · $pattern',
+          title: Text('${termShort(meridian)} · ${trTokens(pattern)}',
               style: const TextStyle(fontWeight: FontWeight.w600)),
-          subtitle: Text('$formula  置信度${(confidence * 100).round()}%'),
+          subtitle: Text('${termShort(formula)}  ${tr('置信度')} ${(confidence * 100).round()}%'),
           trailing: Text(dateStr,
               style: TextStyle(
                   fontSize: 12,
@@ -260,12 +261,12 @@ class _DiagnosisHistoryScreenState extends State<DiagnosisHistoryScreen> {
     showDialog(
       context: context,
       builder: (ctx) => AlertDialog(
-        title: const Text('清空诊断历史'),
-        content: const Text('确定要清空所有诊断记录吗？此操作不可撤销。'),
+        title: Text(tr('清空诊断历史')),
+        content: Text(tr('确定要清空所有诊断记录吗？此操作不可撤销。')),
         actions: [
           TextButton(
             onPressed: () => Navigator.pop(ctx),
-            child: const Text('取消'),
+            child: Text(tr('取消')),
           ),
           TextButton(
             onPressed: () async {
@@ -274,7 +275,7 @@ class _DiagnosisHistoryScreenState extends State<DiagnosisHistoryScreen> {
               nav.pop();
               _loadHistory();
             },
-            child: Text('清空', style: TextStyle(color: context.colors.danger)),
+            child: Text(tr('清空'), style: TextStyle(color: context.colors.danger)),
           ),
         ],
       ),

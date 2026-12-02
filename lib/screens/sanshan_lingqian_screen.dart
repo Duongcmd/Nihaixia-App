@@ -3,6 +3,8 @@ import 'dart:math';
 import 'package:flutter/material.dart';
 
 import '../data/sanshan_lingqian_data.dart';
+import '../i18n/i18n.dart';
+import '../widgets/translate_controls.dart';
 
 /// 三山国王灵签 —— 广东揭西三山国王祖庙传承 92 签。
 ///
@@ -17,8 +19,8 @@ class SanshanLingqianScreen extends StatelessWidget {
       length: 2,
       child: Scaffold(
         appBar: AppBar(
-          title: const Text('三山国王灵签'),
-          bottom: const TabBar(tabs: [Tab(text: '求签'), Tab(text: '签谱')]),
+          title: Text(tr('三山国王灵签')),
+          bottom: TabBar(tabs: [Tab(text: tr('求签')), Tab(text: tr('签谱'))]),
         ),
         body: Column(
           children: [
@@ -45,8 +47,8 @@ class SanshanLingqianScreen extends StatelessWidget {
           const SizedBox(width: 8),
           Expanded(
             child: Text(
-              '三山国王祖庙（广东揭西）传承 92 签。属潮汕客家地区民间信仰，'
-              '民俗文化参考，非吉凶指令。',
+              tr('三山国王祖庙（广东揭西）传承 92 签。属潮汕客家地区民间信仰，'
+                  '民俗文化参考，非吉凶指令。'),
               style: TextStyle(fontSize: 12, color: cs.onTertiaryContainer),
             ),
           ),
@@ -81,16 +83,16 @@ class _DrawTabState extends State<_DrawTab> {
         FilledButton.icon(
           onPressed: _draw,
           icon: const Icon(Icons.casino_outlined),
-          label: Text(s == null ? '摇签' : '再求一签'),
+          label: Text(s == null ? tr('摇签') : tr('再求一签')),
         ),
         const SizedBox(height: 16),
         if (s == null)
           Text(
-            '心默所问之事，然后摇签。',
+            tr('心默所问之事，然后摇签。'),
             style: TextStyle(fontSize: 13, color: cs.onSurfaceVariant),
           )
         else
-          _SignCard(sign: s, cs: cs),
+          _SignCard(key: ValueKey(s.id), sign: s, cs: cs),
       ],
     );
   }
@@ -113,17 +115,16 @@ class _BrowseTabState extends State<_BrowseTab> {
     final list = kSanShanLingqian.where((s) {
       if (_luck != null && s.luck != _luck) return false;
       if (_q.isEmpty) return true;
-      final q = _q.toLowerCase();
-      return s.title.toLowerCase().contains(q) ||
-          s.verse.toLowerCase().contains(q) ||
-          s.luck.label.contains(q);
+      return I18n.matchesVi(s.title, _q) ||
+          I18n.matchesVi(s.verse, _q) ||
+          I18n.matchesVi(s.luck.label, _q);
     }).toList();
     return Column(
       children: [
         Padding(
           padding: const EdgeInsets.fromLTRB(16, 12, 16, 0),
           child: SearchBar(
-            hintText: '搜签题 / 签诗',
+            hintText: tr('搜签题 / 签诗'),
             leading: const Icon(Icons.search, size: 20),
             onChanged: (v) => setState(() => _q = v),
           ),
@@ -134,7 +135,7 @@ class _BrowseTabState extends State<_BrowseTab> {
           child: Row(
             children: [
               FilterChip(
-                label: const Text('全部'),
+                label: Text(tr('全部')),
                 selected: _luck == null,
                 onSelected: (_) => setState(() => _luck = null),
               ),
@@ -142,7 +143,7 @@ class _BrowseTabState extends State<_BrowseTab> {
               ...LingqianLuck.values.map((l) => Padding(
                     padding: const EdgeInsets.only(right: 6),
                     child: FilterChip(
-                      label: Text(l.label),
+                      label: Text(termShort(l.label)),
                       selected: _luck == l,
                       onSelected: (on) =>
                           setState(() => _luck = on ? l : null),
@@ -154,7 +155,7 @@ class _BrowseTabState extends State<_BrowseTab> {
         Expanded(
           child: list.isEmpty
               ? Center(
-                  child: Text('无匹配签文',
+                  child: Text(tr('无匹配签文'),
                       style: TextStyle(color: cs.onSurfaceVariant)))
               : ListView.builder(
                   padding: const EdgeInsets.fromLTRB(16, 0, 16, 16),
@@ -168,14 +169,35 @@ class _BrowseTabState extends State<_BrowseTab> {
 }
 
 /// 签文展示卡（求签结果与签谱详情共用）。
-class _SignCard extends StatelessWidget {
-  const _SignCard({required this.sign, required this.cs});
+class _SignCard extends StatefulWidget {
+  const _SignCard({super.key, required this.sign, required this.cs});
 
   final LingqianSign sign;
   final ColorScheme cs;
 
   @override
+  State<_SignCard> createState() => _SignCardState();
+}
+
+class _SignCardState extends State<_SignCard> {
+  late final FieldTranslator _ft = FieldTranslator(() {
+    if (mounted) setState(() {});
+  });
+
+  @override
+  void initState() {
+    super.initState();
+    _runTranslate();
+  }
+
+  void _runTranslate() {
+    _ft.run([widget.sign.title, widget.sign.verse]);
+  }
+
+  @override
   Widget build(BuildContext context) {
+    final sign = widget.sign;
+    final cs = widget.cs;
     return Card(
       elevation: 3,
       child: Padding(
@@ -193,17 +215,20 @@ class _SignCard extends StatelessWidget {
                     borderRadius: BorderRadius.circular(6),
                   ),
                   child: Text(
-                    sign.luck.label,
+                    termShort(sign.luck.label),
                     style: TextStyle(
                         fontSize: 11,
                         color: cs.onPrimary,
                         fontWeight: FontWeight.w600),
                   ),
                 ),
+                const Spacer(),
+                TranslateModeButton(onChanged: (_) => _runTranslate()),
               ],
             ),
+            FieldTranslationBanner(translator: _ft, onRetry: _runTranslate),
             const SizedBox(height: 10),
-            Text(sign.title,
+            Text(_ft.show(sign.title),
                 style:
                     const TextStyle(fontSize: 16, fontWeight: FontWeight.bold)),
             const SizedBox(height: 12),
@@ -215,7 +240,7 @@ class _SignCard extends StatelessWidget {
                 borderRadius: BorderRadius.circular(10),
               ),
               child: SelectableText(
-                sign.verse,
+                _ft.show(sign.verse),
                 style: const TextStyle(fontSize: 15, height: 1.8),
               ),
             ),
@@ -246,20 +271,20 @@ class _SignRow extends StatelessWidget {
                 fontSize: 12, color: cs.onPrimary, fontWeight: FontWeight.bold),
           ),
         ),
-        title: Text(sign.title, style: const TextStyle(fontSize: 13)),
-        subtitle: Text(sign.luck.label,
+        title: Text(trTokens(sign.title), style: const TextStyle(fontSize: 13)),
+        subtitle: Text(termShort(sign.luck.label),
             style: TextStyle(fontSize: 11, color: cs.onSurfaceVariant)),
         trailing: const Icon(Icons.chevron_right, size: 18),
         onTap: () => showDialog<void>(
           context: context,
           builder: (_) => AlertDialog(
             content: SingleChildScrollView(
-              child: _SignCard(sign: sign, cs: cs),
+              child: _SignCard(key: ValueKey(sign.id), sign: sign, cs: cs),
             ),
             actions: [
               TextButton(
                 onPressed: () => Navigator.pop(context),
-                child: const Text('关闭'),
+                child: Text(tr('关闭')),
               ),
             ],
           ),

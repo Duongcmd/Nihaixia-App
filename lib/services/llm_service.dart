@@ -956,10 +956,19 @@ ${scene == LlmScene.divination ? _divinationRules : _medicalRules}''';
     if (q.isEmpty) throw const LlmException('请输入问题');
 
     final r = retrieval ?? await prepare(q);
+    final baseSystem = buildSystem(await loadPersona(), scene: scene);
+    final s = SettingsRepository.instance;
+    final system = (s.isLoaded && s.uiLang != 'zh')
+        ? '$baseSystem\n\n【Ngôn ngữ trả lời】Trả lời hoàn toàn bằng tiếng Việt, '
+            'dùng thuật ngữ Đông y Hán-Việt chuẩn; khi nhắc tên phương thuốc, '
+            'vị thuốc hoặc huyệt vị lần đầu hãy kèm chữ Hán trong ngoặc đơn '
+            '(ví dụ: Quế Chi Thang (桂枝汤), Túc Tam Lý (足三里)) để ứng dụng '
+            'tạo liên kết tra cứu.'
+        : baseSystem;
     final decoded = await _postChat(
       config,
       buildMessages(
-        system: buildSystem(await loadPersona(), scene: scene),
+        system: system,
         currentContext: buildContext(
           r.classics,
           q,
@@ -1038,6 +1047,29 @@ ${scene == LlmScene.divination ? _divinationRules : _medicalRules}''';
       rethrow;
     } catch (_) {
       throw const LlmException('无法解析模型返回内容');
+    }
+  }
+
+  /// Gọi chat/completions thô (không persona, không truy xuất) và trả nội dung.
+  /// Dùng cho dịch máy trang chi tiết (TranslationService).
+  static Future<String> complete(
+    LlmConfig config,
+    List<Map<String, String>> messages, {
+    int? maxTokens,
+    Duration timeout = const Duration(seconds: 90),
+  }) async {
+    final decoded =
+        await _postChat(config, messages, maxTokens: maxTokens, timeout: timeout);
+    try {
+      final content = decoded['choices'][0]['message']['content'];
+      if (content is! String || content.trim().isEmpty) {
+        throw const LlmException('Mô hình trả về nội dung rỗng');
+      }
+      return content;
+    } on LlmException {
+      rethrow;
+    } catch (_) {
+      throw const LlmException('Không đọc được phản hồi của mô hình');
     }
   }
 

@@ -8,6 +8,7 @@ import 'data/formula_repository.dart';
 import 'data/herb_repository.dart';
 import 'data/settings_repository.dart';
 import 'data/ziwei_rules_repository.dart';
+import 'i18n/i18n.dart';
 import 'screens/home_screen.dart';
 import 'theme/app_colors.dart';
 
@@ -23,6 +24,7 @@ void main() async {
     AcupointRepository.load(),
     ChangelogRepository.load(),
     SettingsRepository.instance.load(),
+    I18n.load(),
     // 紫微解读层外置规则；加载失败会在仓库内部静默降级为内建默认值，不影响启动。
     ZiweiRulesRepository.load(),
   ]);
@@ -39,7 +41,7 @@ class NiHaishaApp extends StatelessWidget {
       builder: (context, _) {
         final settings = SettingsRepository.instance;
         return MaterialApp(
-          title: '汉唐中医',
+          title: tr('汉唐中医'),
           debugShowCheckedModeBanner: false,
           themeMode: settings.themeMode,
           theme: ThemeData(
@@ -92,10 +94,13 @@ class NiHaishaApp extends StatelessWidget {
             GlobalCupertinoLocalizations.delegate,
           ],
           supportedLocales: const [
+            Locale('vi', 'VN'),
             Locale('zh', 'CN'),
             Locale('en', 'US'),
           ],
-          locale: const Locale('zh', 'CN'),
+          locale: settings.uiLang == 'zh'
+              ? const Locale('zh', 'CN')
+              : const Locale('vi', 'VN'),
         );
       },
     );

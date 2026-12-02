@@ -23,6 +23,10 @@ class SettingsRepository extends ChangeNotifier {
   bool _fireEarthSame = true; // 长生十二神起长生口径（true=火土同宫，现代子平主流）
   bool _traditionalDisplayEnabled = false; // 阅读页繁体显示（OpenCC 简→繁；默认关）
 
+  // ---- Việt hoá: ngôn ngữ giao diện + chế độ dịch trang chi tiết ----
+  String _uiLang = 'vi'; // 'vi' | 'bi' (song ngữ) | 'zh'
+  String _detailTranslateMode = 'original'; // 'original' | 'vi' | 'bilingual'
+
   // ---- AI 讲义问答（可选联网功能，默认全关）----
   bool _llmEnabled = false;
   String _llmBaseUrl = '';
@@ -47,6 +51,12 @@ class SettingsRepository extends ChangeNotifier {
   bool get fireEarthSame => _fireEarthSame;
   /// 阅读页（条文卡/讲稿/古籍）是否以繁体显示。默认关，关时零开销。
   bool get traditionalDisplayEnabled => _traditionalDisplayEnabled;
+
+  /// Ngôn ngữ giao diện: 'vi' (mặc định) | 'bi' (song ngữ Việt–Trung) | 'zh'.
+  String get uiLang => _uiLang;
+
+  /// Chế độ xem nội dung chi tiết gần nhất: 'original' | 'vi' | 'bilingual'.
+  String get detailTranslateMode => _detailTranslateMode;
   bool get llmEnabled => _llmEnabled;
   String get llmBaseUrl => _llmBaseUrl;
   String get llmApiKey => _llmApiKey;
@@ -101,6 +111,14 @@ class SettingsRepository extends ChangeNotifier {
           break;
         case 'traditional_display_enabled':
           _traditionalDisplayEnabled = value == 'true';
+          break;
+        case 'ui_lang':
+          if (const ['vi', 'bi', 'zh'].contains(value)) _uiLang = value;
+          break;
+        case 'detail_translate_mode':
+          if (const ['original', 'vi', 'bilingual'].contains(value)) {
+            _detailTranslateMode = value;
+          }
           break;
         case 'llm_enabled':
           _llmEnabled = value == 'true';
@@ -185,6 +203,18 @@ class SettingsRepository extends ChangeNotifier {
     _traditionalDisplayEnabled = value;
     notifyListeners();
     await _save('traditional_display_enabled', value.toString());
+  }
+
+  Future<void> setUiLang(String value) async {
+    _uiLang = value;
+    notifyListeners();
+    await _save('ui_lang', value);
+  }
+
+  Future<void> setDetailTranslateMode(String value) async {
+    _detailTranslateMode = value;
+    notifyListeners();
+    await _save('detail_translate_mode', value);
   }
 
   Future<void> setFireEarthSame(bool value) async {

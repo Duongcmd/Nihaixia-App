@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 
+import '../i18n/i18n.dart';
 import '../services/yunqi_engine.dart';
 import 'yunqi_charts.dart';
 import '../utils/chart_export.dart';
@@ -36,7 +37,7 @@ class _YunQiScreenState extends State<YunQiScreen> {
       initialDate: _selectedDate,
       firstDate: DateTime(1900),
       lastDate: DateTime(2100),
-      helpText: '选择日期（以该日所属运气年推演）',
+      helpText: tr('选择日期（以该日所属运气年推演）'),
     );
     if (picked != null) {
       setState(() => _selectedDate = picked);
@@ -128,11 +129,11 @@ class _YunQiScreenState extends State<YunQiScreen> {
 
     return Scaffold(
       appBar: AppBar(
-        title: const Text('五运六气推算'),
+        title: Text(tr('五运六气推算')),
         actions: [
           IconButton(
             icon: const Icon(Icons.image_outlined),
-            tooltip: '存图 / 分享长图',
+            tooltip: tr('存图 / 分享长图'),
             onPressed: _exportImage,
           ),
         ],

@@ -13,6 +13,8 @@ import '../data/saved_chart_repository.dart';
 import '../data/settings_repository.dart';
 import '../theme/app_colors.dart';
 import '../services/classic_search_service.dart';
+import '../i18n/i18n.dart';
+import '../widgets/translate_controls.dart';
 import 'llm_ask_screen.dart';
 
 /// 紫微斗数排盘界面。
@@ -176,6 +178,33 @@ class _ZiweiChartScreenState extends State<ZiweiChartScreen> {
   ZiweiChart? _chart;
   bool _calculating = false;
   String? _error;
+  late final FieldTranslator _ft = FieldTranslator(() {
+    if (mounted) setState(() {});
+  });
+
+  void _runTranslate() {
+    final c = _chart;
+    if (c == null) return;
+    final fields = <String?>[
+      summarizeOverall(c),
+      ...summarizeDecades(c),
+      if (_flowMark != null) summarizeFlowYear(c, _flowMark!),
+      if (_flowMonthMark != null) summarizeFlowMonth(c, _flowMonthMark!),
+      if (_flowDayMark != null) summarizeFlowDay(c, _flowDayMark!),
+    ];
+    _ft.run(fields);
+  }
+
+  String _tx(String s) => currentDetailMode == DetailViewMode.original
+      ? trTokens(s)
+      : _ft.show(s);
+
+  String _starCellText(ZiweiStar s) {
+    if (I18n.isZh) return starDisplayText(s);
+    final b = s.brightness != null ? '·${termShort(s.brightness!)}' : '';
+    final sh = s.sihua != null ? '[${termShort(s.sihuaText)}]' : '';
+    return '${termShort(s.label)}$b$sh';
+  }
 
   void _calculate() {
     // 校验经度输入（可选）
@@ -222,6 +251,7 @@ class _ZiweiChartScreenState extends State<ZiweiChartScreen> {
             _chart = chart;
             _calculating = false;
           });
+          _runTranslate();
         }
       } catch (e) {
         if (mounted) {
@@ -262,7 +292,7 @@ class _ZiweiChartScreenState extends State<ZiweiChartScreen> {
     await SavedChartRepository.insert(saved);
     if (mounted) {
       ScaffoldMessenger.of(context).showSnackBar(
-        const SnackBar(content: Text('已存入命盘库')),
+        SnackBar(content: Text(tr('已存入命盘库'))),
       );
     }
   }
@@ -274,6 +304,7 @@ class _ZiweiChartScreenState extends State<ZiweiChartScreen> {
       _flowMonthMark = calculateFlowMonthMark(_chart!, _flowDate!);
       _flowDayMark = calculateFlowDayMark(_chart!, _flowDate!);
     });
+    _runTranslate();
   }
 
   @override
@@ -281,22 +312,24 @@ class _ZiweiChartScreenState extends State<ZiweiChartScreen> {
     final cs = Theme.of(context).colorScheme;
     return Scaffold(
       appBar: AppBar(
-        title: const Text('紫微斗数排盘'),
+        title: Text(tr('紫微斗数排盘')),
         actions: [
           if (_chart != null && !_calculating)
+            TranslateModeButton(onChanged: (_) => _runTranslate()),
+          if (_chart != null && !_calculating)
             IconButton(
-              tooltip: '请倪师解读此盘',
+              tooltip: tr('请倪师解读此盘'),
               icon: const Icon(Icons.forum_outlined),
               onPressed: _askNishi,
             ),
           if (_chart != null && !_calculating)
             IconButton(
-              tooltip: '存图 / 分享长图',
+              tooltip: tr('存图 / 分享长图'),
               icon: const Icon(Icons.image_outlined),
               onPressed: _exportImage,
             ),
           IconButton(
-            tooltip: '十四主星 / 十二宫位 / 倪师论命理',
+            tooltip: tr('十四主星 / 十二宫位 / 倪师论命理'),
             icon: const Icon(Icons.menu_book_outlined),
             onPressed: () => Navigator.push(
               context,
@@ -325,7 +358,7 @@ class _ZiweiChartScreenState extends State<ZiweiChartScreen> {
                 const SizedBox(width: 8),
                 Expanded(
                   child: Text(
-                    '紫微斗数属民俗文化参考，结果不构成任何医疗诊断或健康建议。',
+                    tr('紫微斗数属民俗文化参考，结果不构成任何医疗诊断或健康建议。'),
                     style: TextStyle(
                       fontSize: 12,
                       color: cs.onTertiaryContainer,
@@ -351,15 +384,15 @@ class _ZiweiChartScreenState extends State<ZiweiChartScreen> {
               child: Text(_error!, style: TextStyle(color: cs.error)),
             ),
           if (_chart != null && !_calculating) ...[
+            FieldTranslationBanner(translator: _ft, onRetry: _runTranslate),
             _buildSummaryCard(cs, _chart!),
             const SizedBox(height: 12),
-            // 添加到命盘库（Material 图标，无 emoji）
             SizedBox(
               width: double.infinity,
               child: OutlinedButton.icon(
                 onPressed: _saveToLibrary,
                 icon: const Icon(Icons.bookmark_add_outlined),
-                label: const Text('添加到命盘库'),
+                label: Text(tr('添加到命盘库')),
               ),
             ),
             const SizedBox(height: 12),
@@ -511,19 +544,18 @@ class _ZiweiChartScreenState extends State<ZiweiChartScreen> {
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
-            const Text(
-              '生辰信息',
-              style: TextStyle(fontSize: 16, fontWeight: FontWeight.bold),
+            Text(
+              tr('生辰信息'),
+              style: const TextStyle(fontSize: 16, fontWeight: FontWeight.bold),
             ),
             const SizedBox(height: 12),
             Row(
               children: [
                 Expanded(
                   child: _Dropdown(
-                    label: '年',
+                    label: tr('年'),
                     value: _year,
                     items: [
-                      // 年份上限跟随当前年（2026 起自动扩展，无需再手改）
                       for (int y = 1920; y <= DateTime.now().year; y++)
                         DropdownMenuItem(value: y, child: Text('$y')),
                     ],
@@ -536,7 +568,7 @@ class _ZiweiChartScreenState extends State<ZiweiChartScreen> {
                 const SizedBox(width: 8),
                 Expanded(
                   child: _Dropdown(
-                    label: '月',
+                    label: tr('月'),
                     value: _month,
                     items: [
                       for (int m = 1; m <= 12; m++)
@@ -551,7 +583,7 @@ class _ZiweiChartScreenState extends State<ZiweiChartScreen> {
                 const SizedBox(width: 8),
                 Expanded(
                   child: _Dropdown(
-                    label: '日',
+                    label: tr('日'),
                     value: _day,
                     items: [
                       for (int d = 1; d <= _daysInMonth(_year, _month); d++)
@@ -574,13 +606,17 @@ class _ZiweiChartScreenState extends State<ZiweiChartScreen> {
                         children: [
                           Expanded(
                             child: _Dropdown(
-                              label: '时',
+                              label: tr('时'),
                               value: _birthHour,
                               items: [
                                 for (int h = 0; h <= 23; h++)
                                   DropdownMenuItem(
                                     value: h,
-                                    child: Text(h == 23 ? (_distinguishZiShi ? '23(晚子时)' : '23(子时)') : '$h'),
+                                    child: Text(h == 23
+                                        ? (_distinguishZiShi
+                                            ? '23(${termShort("晚子时")})'
+                                            : '23(${termShort("子时")})')
+                                        : '$h'),
                                   ),
                               ],
                               onChanged: (v) =>
@@ -590,7 +626,7 @@ class _ZiweiChartScreenState extends State<ZiweiChartScreen> {
                           const SizedBox(width: 6),
                           Expanded(
                             child: _Dropdown(
-                              label: '分',
+                              label: tr('分'),
                               value: _birthMinute,
                               items: [
                                 for (int m = 0; m <= 59; m++)
@@ -611,8 +647,8 @@ class _ZiweiChartScreenState extends State<ZiweiChartScreen> {
                         crossAxisAlignment: WrapCrossAlignment.center,
                         children: [
                           _chip(
-                            '时辰',
-                            '${_shiChen[_shiChenIndex].$1} (${_shiChen[_shiChenIndex].$3})',
+                            tr('时辰'),
+                            '${termShort(_shiChen[_shiChenIndex].$1)} (${_shiChen[_shiChenIndex].$3})',
                             cs.primary,
                           ),
                         ],
@@ -623,9 +659,9 @@ class _ZiweiChartScreenState extends State<ZiweiChartScreen> {
                 const SizedBox(width: 8),
                 Expanded(
                   child: SegmentedButton<bool>(
-                    segments: const [
-                      ButtonSegment(value: true, label: Text('男')),
-                      ButtonSegment(value: false, label: Text('女')),
+                    segments: [
+                      ButtonSegment(value: true, label: Text(tr('男'))),
+                      ButtonSegment(value: false, label: Text(tr('女'))),
                     ],
                     selected: {_isMale},
                     onSelectionChanged: (s) =>
@@ -635,17 +671,15 @@ class _ZiweiChartScreenState extends State<ZiweiChartScreen> {
               ],
             ),
             const SizedBox(height: 4),
-            // 区分早晚子时开关（默认关闭；开启后由出生时刻自动判定早晚子时）
             SwitchListTile(
               dense: true,
               contentPadding: EdgeInsets.zero,
-              title: const Text(
-                '区分早晚子时',
-                style: TextStyle(fontSize: 12),
+              title: Text(
+                tr('区分早晚子时'),
+                style: const TextStyle(fontSize: 12),
               ),
               subtitle: Text(
-                '默认关闭：子时归自然日（日柱当天）。开启后 23:00-24:00 为晚子时'
-                '（日柱当天、时柱次日子时），00:00-01:00 为早子时（属当日子时、日柱当天）。',
+                tr('默认关闭：子时归自然日（日柱当天）。开启后 23:00-24:00 为晚子时（日柱当天、时柱次日子时），00:00-01:00 为早子时（属当日子时、日柱当天）。'),
                 style: TextStyle(fontSize: 10, color: cs.onSurfaceVariant),
               ),
               value: _distinguishZiShi,
@@ -658,12 +692,12 @@ class _ZiweiChartScreenState extends State<ZiweiChartScreen> {
             SwitchListTile(
               dense: true,
               contentPadding: EdgeInsets.zero,
-              title: const Text(
-                '真太阳时校准',
-                style: TextStyle(fontSize: 12),
+              title: Text(
+                tr('真太阳时校准'),
+                style: const TextStyle(fontSize: 12),
               ),
               subtitle: Text(
-                '按出生地经度校正平太阳时时差，专业排盘默认开启',
+                tr('按出生地经度校正平太阳时时差，专业排盘默认开启'),
                 style: TextStyle(fontSize: 10, color: cs.onSurfaceVariant),
               ),
               value: _useTrueSolarTime,
@@ -673,19 +707,18 @@ class _ZiweiChartScreenState extends State<ZiweiChartScreen> {
               },
             ),
             const SizedBox(height: 4),
-            // 长生十二神起长生口径（火土同宫 / 水土同宫）：小白用户生成八字前自选
             Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
-                const Text(
-                  '长生十二神 · 起长生口径',
-                  style: TextStyle(fontSize: 12, fontWeight: FontWeight.bold),
+                Text(
+                  tr('长生十二神 · 起长生口径'),
+                  style: const TextStyle(fontSize: 12, fontWeight: FontWeight.bold),
                 ),
                 const SizedBox(height: 4),
                 SegmentedButton<bool>(
-                  segments: const [
-                    ButtonSegment(value: true, label: Text('火土同宫')),
-                    ButtonSegment(value: false, label: Text('水土同宫')),
+                  segments: [
+                    ButtonSegment(value: true, label: Text(tr('火土同宫'))),
+                    ButtonSegment(value: false, label: Text(tr('水土同宫'))),
                   ],
                   selected: {_fireEarthSame},
                   onSelectionChanged: (s) {
@@ -694,9 +727,9 @@ class _ZiweiChartScreenState extends State<ZiweiChartScreen> {
                   },
                 ),
                 Text(
-                  _fireEarthSame
+                  tr(_fireEarthSame
                       ? '现代子平主流：戊己土寄生于火（戊长生在寅、己长生在酉）'
-                      : '部分古籍 / 纳音派：戊己土寄生于水（戊长生在申、己长生在卯）',
+                      : '部分古籍 / 纳音派：戊己土寄生于水（戊长生在申、己长生在卯）'),
                   style: TextStyle(fontSize: 10, color: cs.onSurfaceVariant),
                 ),
               ],
@@ -714,7 +747,6 @@ class _ZiweiChartScreenState extends State<ZiweiChartScreen> {
                           _longitudeCtrl.text =
                               city.lng.toStringAsFixed(2);
                         });
-                        // 同步最近出生地点，供八字排盘共用真太阳时校正。
                         SettingsRepository.instance
                             .setLastLocation(city.label, city.lng, city.lat);
                       }
@@ -723,7 +755,7 @@ class _ZiweiChartScreenState extends State<ZiweiChartScreen> {
                     label: Text(
                       _selectedCity != null
                           ? _selectedCity!.displayName
-                          : '选择出生城市（中文搜索）',
+                          : tr('选择出生城市（中文搜索）'),
                     ),
                   ),
                 ),
@@ -731,7 +763,7 @@ class _ZiweiChartScreenState extends State<ZiweiChartScreen> {
                   const SizedBox(width: 8),
                   IconButton(
                     icon: const Icon(Icons.clear),
-                    tooltip: '清除城市，改用手动经度',
+                    tooltip: tr('清除城市，改用手动经度'),
                     onPressed: () => setState(() => _selectedCity = null),
                   ),
                 ],
@@ -741,8 +773,10 @@ class _ZiweiChartScreenState extends State<ZiweiChartScreen> {
               Padding(
                 padding: const EdgeInsets.only(top: 4),
                 child: Text(
-                  '已按城市经纬度（${_selectedCity!.lng.toStringAsFixed(2)}°E, '
-                  '${_selectedCity!.lat.toStringAsFixed(2)}°N）校正真太阳时',
+                  trf('已按城市经纬度（{0}°E, {1}°N）校正真太阳时', [
+                    _selectedCity!.lng.toStringAsFixed(2),
+                    _selectedCity!.lat.toStringAsFixed(2),
+                  ]),
                   style: TextStyle(fontSize: 10, color: cs.onSurfaceVariant),
                 ),
               ),
@@ -755,8 +789,8 @@ class _ZiweiChartScreenState extends State<ZiweiChartScreen> {
                 signed: true,
               ),
               decoration: InputDecoration(
-                labelText: '出生地经度（东经，选城市后可不改）',
-                hintText: '留空按东经120°（UTC+8 标准线），如北京 116.41',
+                labelText: tr('出生地经度（东经，选城市后可不改）'),
+                hintText: tr('留空按东经120°（UTC+8 标准线），如北京 116.41'),
                 isDense: true,
                 border: const OutlineInputBorder(),
               ),
@@ -767,7 +801,7 @@ class _ZiweiChartScreenState extends State<ZiweiChartScreen> {
               child: FilledButton.icon(
                 onPressed: _calculate,
                 icon: const Icon(Icons.auto_awesome),
-                label: const Text('开始排盘'),
+                label: Text(tr('开始排盘')),
               ),
             ),
           ],
@@ -785,25 +819,27 @@ class _ZiweiChartScreenState extends State<ZiweiChartScreen> {
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
             Text(
-              '出生农历：${chart.lunarText}',
+              '${tr("出生农历")}：${trTokens(chart.lunarText, compact: true)}',
               style: TextStyle(fontSize: 12, color: cs.onSurfaceVariant),
             ),
             const SizedBox(height: 2),
             Text(
-              '出生农历月：${chart.lunarMonthDisplay}',
+              '${tr("出生农历月")}：${trTokens(chart.lunarMonthDisplay, compact: true)}',
               style: TextStyle(fontSize: 12, color: cs.onSurfaceVariant),
             ),
             const SizedBox(height: 4),
-            Row(
+            Wrap(
+              spacing: 6,
+              crossAxisAlignment: WrapCrossAlignment.center,
               children: [
-                const Text(
-                  '八字 ',
-                  style: TextStyle(fontSize: 14, fontWeight: FontWeight.bold),
+                Text(
+                  '${tr("八字")}:',
+                  style: const TextStyle(fontSize: 14, fontWeight: FontWeight.bold),
                 ),
                 Text(
-                  chart.baziFull,
+                  trTokens(chart.baziFull, compact: true),
                   style: const TextStyle(
-                    fontSize: 16,
+                    fontSize: 15,
                     fontWeight: FontWeight.bold,
                   ),
                 ),
@@ -814,20 +850,21 @@ class _ZiweiChartScreenState extends State<ZiweiChartScreen> {
               spacing: 8,
               runSpacing: 4,
               children: [
-                _chip('五行局', chart.elementBureauLabel, cs.primary),
-                _chip('命主', chart.mingZhuLabel ?? '—', cs.primary),
-                _chip('身主', chart.shenZhuLabel ?? '—', cs.primary),
-                _chip('性别', chart.genderLabel, cs.primary),
+                _chip(tr('五行局'), termShort(chart.elementBureauLabel), cs.primary),
+                _chip(tr('命主'), termShort(chart.mingZhuLabel ?? '—'), cs.primary),
+                _chip(tr('身主'), termShort(chart.shenZhuLabel ?? '—'), cs.primary),
+                _chip(tr('性别'), tr(chart.genderLabel), cs.primary),
               ],
             ),
             const SizedBox(height: 10),
-            const Text(
-              '生年四化',
-              style: TextStyle(fontSize: 12, fontWeight: FontWeight.bold),
+            Text(
+              tr('生年四化'),
+              style: const TextStyle(fontSize: 12, fontWeight: FontWeight.bold),
             ),
             const SizedBox(height: 4),
             Wrap(
               spacing: 8,
+              runSpacing: 4,
               children: chart.sihua.map((s) {
                 return Container(
                   padding: const EdgeInsets.symmetric(
@@ -839,7 +876,7 @@ class _ZiweiChartScreenState extends State<ZiweiChartScreen> {
                     borderRadius: BorderRadius.circular(20),
                   ),
                   child: Text(
-                    '${s.typeLabel}→${s.starLabelName}',
+                    '${termShort(s.typeLabel)}→${termShort(s.starLabelName)}',
                     style: TextStyle(
                       fontSize: 12,
                       fontWeight: FontWeight.w600,
@@ -870,16 +907,16 @@ class _ZiweiChartScreenState extends State<ZiweiChartScreen> {
               children: [
                 Icon(Icons.menu_book_outlined, size: 20, color: cs.primary),
                 const SizedBox(width: 8),
-                const Text(
-                  '倪师案例参考',
-                  style: TextStyle(fontSize: 14, fontWeight: FontWeight.bold),
+                Text(
+                  tr('倪师案例参考'),
+                  style: const TextStyle(fontSize: 14, fontWeight: FontWeight.bold),
                 ),
               ],
             ),
             const SizedBox(height: 6),
             Text(
-              '命宫在「$ming」· ${chart.genderLabel}。'
-              '${matched.isEmpty ? '暂未收录完全匹配案例' : '倪师《天纪》讲过 ${matched.length} 例相关案例：'}',
+              '${trf("命宫在「{0}」", [termShort(ming)])} · ${tr(chart.genderLabel)}. '
+              '${matched.isEmpty ? tr("暂未收录完全匹配案例") : trf("倪师《天纪》讲过 {0} 例相关案例：", [matched.length])}',
               style: TextStyle(
                 fontSize: 12,
                 color: cs.onSurfaceVariant,
@@ -892,14 +929,14 @@ class _ZiweiChartScreenState extends State<ZiweiChartScreen> {
                   dense: true,
                   contentPadding: EdgeInsets.zero,
                   leading: Text(
-                    '案${e.id}',
+                    '${tr("案")}${e.id}',
                     style: TextStyle(
                       fontWeight: FontWeight.bold,
                       color: cs.primary,
                     ),
                   ),
                   title: Text(
-                    e.title,
+                    trTokens(e.title),
                     maxLines: 1,
                     overflow: TextOverflow.ellipsis,
                   ),
@@ -920,7 +957,7 @@ class _ZiweiChartScreenState extends State<ZiweiChartScreen> {
                   ),
                 ),
                 icon: const Icon(Icons.library_books_outlined, size: 16),
-                label: const Text('浏览全部案例与十二宫详解'),
+                label: Text(tr('浏览全部案例与十二宫详解')),
               ),
             ),
           ],
@@ -941,21 +978,21 @@ class _ZiweiChartScreenState extends State<ZiweiChartScreen> {
           children: [
             Icon(Icons.event_outlined, size: 18, color: cs.primary),
             const SizedBox(width: 8),
-            const Text('流年',
-                style: TextStyle(fontSize: 12, fontWeight: FontWeight.bold)),
+            Text(tr('流年'),
+                style: const TextStyle(fontSize: 12, fontWeight: FontWeight.bold)),
             const SizedBox(width: 8),
             Expanded(
               child: DropdownButton<int>(
                 value: selected,
                 isExpanded: true,
                 underline: const SizedBox.shrink(),
-                hint: const Text('选流年看流曜落宫',
-                    style: TextStyle(fontSize: 12)),
+                hint: Text(tr('选流年看流曜落宫'),
+                    style: const TextStyle(fontSize: 12)),
                 items: [
                   for (var y = birthYear; y <= maxYear; y++)
                     DropdownMenuItem(
                       value: y,
-                      child: Text('$y 年',
+                      child: Text('$y',
                           style: const TextStyle(fontSize: 12)),
                     ),
                 ],
@@ -965,19 +1002,20 @@ class _ZiweiChartScreenState extends State<ZiweiChartScreen> {
                     _flowYear = v;
                     _flowMark = calculateFlowYearMark(year: v);
                   });
+                  _runTranslate();
                 },
               ),
             ),
             if (selected != null) ...[
               if (_flowMark != null)
-                Text(_flowMark!.ganzhi,
+                Text(termShort(_flowMark!.ganzhi),
                     style: TextStyle(
                         fontSize: 12,
                         fontWeight: FontWeight.bold,
                         color: cs.primary)),
               const SizedBox(width: 4),
               IconButton(
-                tooltip: '关闭流年',
+                tooltip: tr('关闭流年'),
                 visualDensity: VisualDensity.compact,
                 onPressed: () => setState(() {
                   _flowYear = null;
@@ -1004,8 +1042,8 @@ class _ZiweiChartScreenState extends State<ZiweiChartScreen> {
           children: [
             Icon(Icons.date_range_outlined, size: 18, color: cs.primary),
             const SizedBox(width: 8),
-            const Text('流月/流日',
-                style: TextStyle(fontSize: 12, fontWeight: FontWeight.bold)),
+            Text(tr('流月/流日'),
+                style: const TextStyle(fontSize: 12, fontWeight: FontWeight.bold)),
             const SizedBox(width: 8),
             Expanded(
               child: TextButton.icon(
@@ -1015,7 +1053,7 @@ class _ZiweiChartScreenState extends State<ZiweiChartScreen> {
                     initialDate: _flowDate ?? DateTime.now(),
                     firstDate: DateTime(1900),
                     lastDate: DateTime(2100),
-                    helpText: '选择流月/流日基准日期',
+                    helpText: tr('选择流月/流日基准日期'),
                   );
                   if (picked != null && mounted) {
                     setState(() => _flowDate = picked);
@@ -1025,7 +1063,7 @@ class _ZiweiChartScreenState extends State<ZiweiChartScreen> {
                 icon: const Icon(Icons.calendar_today_outlined, size: 16),
                 label: Text(
                   _flowDate == null
-                      ? '选日期看流月/流日'
+                      ? tr('选日期看流月/流日')
                       : '${_flowDate!.year}-${_flowDate!.month}-${_flowDate!.day}',
                   style: const TextStyle(fontSize: 12),
                 ),
@@ -1039,12 +1077,12 @@ class _ZiweiChartScreenState extends State<ZiweiChartScreen> {
               Column(
                 crossAxisAlignment: CrossAxisAlignment.end,
                 children: [
-                  Text('流月 ${_flowMonthMark!.ganzhi}',
+                  Text('${tr("流月")} ${termShort(_flowMonthMark!.ganzhi)}',
                       style: TextStyle(
                           fontSize: 11,
                           fontWeight: FontWeight.bold,
                           color: cs.primary)),
-                  Text('流日 ${_flowDayMark!.ganzhi}',
+                  Text('${tr("流日")} ${termShort(_flowDayMark!.ganzhi)}',
                       style: TextStyle(
                           fontSize: 11,
                           fontWeight: FontWeight.bold,
@@ -1052,7 +1090,7 @@ class _ZiweiChartScreenState extends State<ZiweiChartScreen> {
                 ],
               ),
               IconButton(
-                tooltip: '关闭流月/流日',
+                tooltip: tr('关闭流月/流日'),
                 visualDensity: VisualDensity.compact,
                 onPressed: () => setState(() {
                   _flowDate = null;
@@ -1115,12 +1153,12 @@ class _ZiweiChartScreenState extends State<ZiweiChartScreen> {
   Widget _buildCoreCell(ColorScheme cs, ZiweiChart chart, int slot) {
     // 中心 2×2：五行局 / 命主 / 身主 / 性别
     final info = <int, String>{
-      5: chart.elementBureauLabel,
-      6: '命主 ${chart.mingZhuLabel ?? "—"}',
-      9: '身主 ${chart.shenZhuLabel ?? "—"}',
-      10: chart.genderLabel,
+      5: termShort(chart.elementBureauLabel),
+      6: '${termShort("命主")} ${termShort(chart.mingZhuLabel ?? "—")}',
+      9: '${termShort("身主")} ${termShort(chart.shenZhuLabel ?? "—")}',
+      10: termShort(chart.genderLabel),
     }[slot]!;
-    final title = <int, String>{5: '五行局', 6: '', 9: '', 10: ''}[slot];
+    final title = <int, String>{5: termShort('五行局'), 6: '', 9: '', 10: ''}[slot];
     return Container(
       decoration: BoxDecoration(
         color: cs.primaryContainer,
@@ -1168,7 +1206,7 @@ class _ZiweiChartScreenState extends State<ZiweiChartScreen> {
     final flowStarsHere = flow?.flowStars[p.index] ?? const <String>[];
     final flowLabel = flowStarsHere.isEmpty
         ? null
-        : '流 ${flowStarsHere.join(' ')}';
+        : '${termShort("流")} ${flowStarsHere.map(termShort).join(' ')}';
     return GestureDetector(
       onTap: () => _showPalaceDetail(p, flow),
       child: Container(
@@ -1211,33 +1249,33 @@ class _ZiweiChartScreenState extends State<ZiweiChartScreen> {
               children: [
                 Expanded(
                   child: Text(
-                    p.roleLabel,
+                    termShort(p.roleLabel),
                     style: TextStyle(
-                      fontSize: 12,
+                      fontSize: 11,
                       fontWeight: FontWeight.bold,
                       color: cs.onSurface,
                     ),
                     overflow: TextOverflow.ellipsis,
                   ),
                 ),
-                if (isFlowMing) _badge('流年命', cs.primary),
-                if (isFlowMonthMing) _badge('流月命', cs.tertiary),
-                if (isFlowDayMing) _badge('流日命', cs.secondary),
-                if (isLife) _badge('命', cs.error),
-                if (isBody) _badge('身', cs.tertiary),
+                if (isFlowMing) _badge(termShort('流年命'), cs.primary),
+                if (isFlowMonthMing) _badge(termShort('流月命'), cs.tertiary),
+                if (isFlowDayMing) _badge(termShort('流日命'), cs.secondary),
+                if (isLife) _badge(termShort('命'), cs.error),
+                if (isBody) _badge(termShort('身'), cs.tertiary),
               ],
             ),
             Text(
-              p.ganzhiLabel,
-              style: TextStyle(fontSize: 10, color: cs.onSurfaceVariant),
+              termShort(p.ganzhiLabel),
+              style: TextStyle(fontSize: 9, color: cs.onSurfaceVariant),
             ),
             const SizedBox(height: 2),
-            // 主星（含庙旺利陷 + 四化，统一走 starDisplayText）
+            // 主星（含庙旺利陷 + 四化）
             ...p.majors.map(
               (s) => Text(
-                starDisplayText(s),
+                _starCellText(s),
                 style: TextStyle(
-                  fontSize: 12,
+                  fontSize: 11,
                   fontWeight: FontWeight.w600,
                   color: s.sihua != null
                       ? _sihuaColor(s.sihuaText)
@@ -1249,23 +1287,22 @@ class _ZiweiChartScreenState extends State<ZiweiChartScreen> {
             // 吉星
             if (p.luckies.isNotEmpty)
               Text(
-                p.luckies.map(starDisplayText).join(' '),
-                style: TextStyle(fontSize: 10, color: context.colors.success),
+                p.luckies.map(_starCellText).join(' '),
+                style: TextStyle(fontSize: 9, color: context.colors.success),
                 overflow: TextOverflow.ellipsis,
               ),
             // 煞星
             if (p.bads.isNotEmpty)
               Text(
-                p.bads.map(starDisplayText).join(' '),
-                style: TextStyle(fontSize: 10, color: context.colors.danger),
+                p.bads.map(_starCellText).join(' '),
+                style: TextStyle(fontSize: 9, color: context.colors.danger),
                 overflow: TextOverflow.ellipsis,
               ),
-            // 杂曜（乙级星：红鸾/天喜/天刑/天姚/三台/八座等；
-            // 博士/岁建/将前/长生十二神在点按宫格的详情中全量展示）
+            // 杂曜
             if (p.minors.isNotEmpty)
               Text(
-                p.minors.map(starDisplayText).join(' '),
-                style: TextStyle(fontSize: 10, color: cs.onSurfaceVariant),
+                p.minors.map(_starCellText).join(' '),
+                style: TextStyle(fontSize: 9, color: cs.onSurfaceVariant),
                 maxLines: 1,
                 overflow: TextOverflow.ellipsis,
               ),
@@ -1302,73 +1339,84 @@ class _ZiweiChartScreenState extends State<ZiweiChartScreen> {
             mainAxisSize: MainAxisSize.min,
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
-              Row(
+              Wrap(
+                spacing: 8,
+                runSpacing: 4,
+                crossAxisAlignment: WrapCrossAlignment.center,
                 children: [
                   Text(
-                    p.roleLabel,
+                    term(p.roleLabel),
                     style: const TextStyle(
-                      fontSize: 20,
+                      fontSize: 18,
                       fontWeight: FontWeight.bold,
                     ),
                   ),
-                  const SizedBox(width: 8),
                   Text(
-                    p.ganzhiLabel,
+                    term(p.ganzhiLabel),
                     style: TextStyle(fontSize: 14, color: cs.onSurfaceVariant),
                   ),
-                  const SizedBox(width: 8),
-                  if (p.isLife) _badge('命宫', cs.error),
-                  if (p.isBody) _badge('身宫', cs.tertiary),
+                  if (p.isLife) _badge(tr('命宫'), cs.error),
+                  if (p.isBody) _badge(tr('身宫'), cs.tertiary),
                   if (flow != null && flow.mingIndex == p.index)
-                    _badge('流年命宫 ${flow.ganzhi}', cs.primary),
+                    _badge('${tr("流年命宫")} ${termShort(flow.ganzhi)}', cs.primary),
                 ],
               ),
               const SizedBox(height: 6),
               if (meaning != null)
                 Text(
-                  '主管：$meaning',
+                  '${tr("主管")}：${tr(meaning)}',
                   style: const TextStyle(fontSize: 14, height: 1.5),
                 ),
               const SizedBox(height: 12),
               if (p.stars.isEmpty)
                 Text(
-                  '本宫无星曜',
+                  tr('本宫无星曜'),
                   style: TextStyle(fontSize: 12, color: cs.onSurfaceVariant),
                 ),
-              ...p.stars.map(
-                (s) => Padding(
-                  padding: const EdgeInsets.symmetric(vertical: 3),
-                  child: Row(
+              Flexible(
+                child: SingleChildScrollView(
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
-                      Text(
-                        s.label,
-                        style: TextStyle(
-                          fontWeight: FontWeight.w600,
-                          color: s.isMajor ? cs.onSurface : cs.onSurfaceVariant,
-                        ),
-                      ),
-                      if (s.brightness != null) ...[
-                        const SizedBox(width: 6),
-                        Text(
-                          '${s.brightness}',
-                          style: TextStyle(fontSize: 12, color: cs.primary),
-                        ),
-                      ],
-                      if (s.sihua != null) ...[
-                        const SizedBox(width: 6),
-                        Text(
-                          s.sihuaText,
-                          style: TextStyle(
-                            fontSize: 12,
-                            fontWeight: FontWeight.bold,
-                            color: _sihuaColor(s.sihuaText),
+                      ...p.stars.map(
+                        (s) => Padding(
+                          padding: const EdgeInsets.symmetric(vertical: 3),
+                          child: Wrap(
+                            spacing: 6,
+                            crossAxisAlignment: WrapCrossAlignment.center,
+                            children: [
+                              Text(
+                                term(s.label),
+                                style: TextStyle(
+                                  fontWeight: FontWeight.w600,
+                                  color: s.isMajor
+                                      ? cs.onSurface
+                                      : cs.onSurfaceVariant,
+                                ),
+                              ),
+                              if (s.brightness != null)
+                                Text(
+                                  termShort('${s.brightness}'),
+                                  style: TextStyle(
+                                      fontSize: 12, color: cs.primary),
+                                ),
+                              if (s.sihua != null)
+                                Text(
+                                  termShort(s.sihuaText),
+                                  style: TextStyle(
+                                    fontSize: 12,
+                                    fontWeight: FontWeight.bold,
+                                    color: _sihuaColor(s.sihuaText),
+                                  ),
+                                ),
+                              Text(
+                                tr(_starKindLabel(s)),
+                                style:
+                                    TextStyle(fontSize: 10, color: cs.outline),
+                              ),
+                            ],
                           ),
                         ),
-                      ],
-                      const SizedBox(width: 6),
-                      Text(
-                        _starKindLabel(s),
-                        style: TextStyle(fontSize: 10, color: cs.outline),
                       ),
                     ],
                   ),
@@ -1382,19 +1430,21 @@ class _ZiweiChartScreenState extends State<ZiweiChartScreen> {
                     children: [
                       Icon(Icons.event, size: 14, color: cs.primary),
                       const SizedBox(width: 6),
-                      Text(
-                        '流曜：${flowStarsHere.join('、')}',
-                        style: TextStyle(
-                          fontSize: 12,
-                          fontWeight: FontWeight.w600,
-                          color: cs.primary,
+                      Expanded(
+                        child: Text(
+                          '${tr("流曜")}：${flowStarsHere.map(termShort).join(', ')}',
+                          style: TextStyle(
+                            fontSize: 12,
+                            fontWeight: FontWeight.w600,
+                            color: cs.primary,
+                          ),
                         ),
                       ),
                     ],
                   ),
                 ),
               Text(
-                '宫位主管出自倪师《天纪·天机道》· 民俗文化参考',
+                tr('宫位主管出自倪师《天纪·天机道》· 民俗文化参考'),
                 style: TextStyle(fontSize: 10, color: cs.outline),
               ),
             ],
@@ -1430,9 +1480,9 @@ class _ZiweiChartScreenState extends State<ZiweiChartScreen> {
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
-            const Text(
-              '十二大限（十年运）',
-              style: TextStyle(fontSize: 14, fontWeight: FontWeight.bold),
+            Text(
+              tr('十二大限（十年运）'),
+              style: const TextStyle(fontSize: 14, fontWeight: FontWeight.bold),
             ),
             const SizedBox(height: 8),
             ...chart.decades.map(
@@ -1441,9 +1491,9 @@ class _ZiweiChartScreenState extends State<ZiweiChartScreen> {
                 child: Row(
                   children: [
                     SizedBox(
-                      width: 64,
+                      width: 82,
                       child: Text(
-                        '第${d.index}大限',
+                        trf('第{0}大限', [d.index]),
                         style: TextStyle(
                           fontSize: 12,
                           fontWeight: FontWeight.w600,
@@ -1454,13 +1504,13 @@ class _ZiweiChartScreenState extends State<ZiweiChartScreen> {
                     SizedBox(
                       width: 84,
                       child: Text(
-                        d.rangeLabel,
+                        trTokens(d.rangeLabel, compact: true),
                         style: const TextStyle(fontSize: 12),
                       ),
                     ),
                     Expanded(
                       child: Text(
-                        '${d.roleLabel} ${d.ganzhiLabel}',
+                        '${termShort(d.roleLabel)} · ${termShort(d.ganzhiLabel)}',
                         style: TextStyle(
                           fontSize: 12,
                           color: cs.onSurfaceVariant,
@@ -1494,16 +1544,16 @@ class _ZiweiChartScreenState extends State<ZiweiChartScreen> {
       children: [
         const SizedBox(height: 12),
         _interpretationCard(
-          title: '整体运势',
+          title: tr('整体运势'),
           cs: cs,
           child: Text(
-            summarizeOverall(chart),
+            _tx(summarizeOverall(chart)),
             style: const TextStyle(fontSize: 13, height: 1.7),
           ),
         ),
         const SizedBox(height: 12),
         _interpretationCard(
-          title: '十年大运',
+          title: tr('十年大运'),
           cs: cs,
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.start,
@@ -1512,7 +1562,7 @@ class _ZiweiChartScreenState extends State<ZiweiChartScreen> {
                   (s) => Padding(
                     padding: const EdgeInsets.symmetric(vertical: 3),
                     child: Text(
-                      '• $s',
+                      '• ${_tx(s)}',
                       style: const TextStyle(fontSize: 12, height: 1.6),
                     ),
                   ),
@@ -1523,10 +1573,10 @@ class _ZiweiChartScreenState extends State<ZiweiChartScreen> {
         const SizedBox(height: 12),
         if (_flowMark != null) ...[
           _interpretationCard(
-            title: '流年运势（${_flowMark!.ganzhi}）',
+            title: '${tr("流年运势")}（${termShort(_flowMark!.ganzhi)}）',
             cs: cs,
             child: Text(
-              summarizeFlowYear(chart, _flowMark!),
+              _tx(summarizeFlowYear(chart, _flowMark!)),
               style: const TextStyle(fontSize: 13, height: 1.7),
             ),
           ),
@@ -1535,10 +1585,10 @@ class _ZiweiChartScreenState extends State<ZiweiChartScreen> {
         if (_flowMonthMark != null) ...[
           _interpretationCard(
             title:
-                '流月运势（${_flowMonthMark!.ganzhi}${_flowMonthMark!.isLeap ? '闰' : ''}${_flowMonthMark!.month}月）',
+                '${tr("流月运势")}（${termShort(_flowMonthMark!.ganzhi)}）',
             cs: cs,
             child: Text(
-              summarizeFlowMonth(chart, _flowMonthMark!),
+              _tx(summarizeFlowMonth(chart, _flowMonthMark!)),
               style: const TextStyle(fontSize: 13, height: 1.7),
             ),
           ),
@@ -1546,17 +1596,17 @@ class _ZiweiChartScreenState extends State<ZiweiChartScreen> {
         ],
         if (_flowDayMark != null) ...[
           _interpretationCard(
-            title: '流日运势（${_flowDayMark!.ganzhi}）',
+            title: '${tr("流日运势")}（${termShort(_flowDayMark!.ganzhi)}）',
             cs: cs,
             child: Text(
-              summarizeFlowDay(chart, _flowDayMark!),
+              _tx(summarizeFlowDay(chart, _flowDayMark!)),
               style: const TextStyle(fontSize: 13, height: 1.7),
             ),
           ),
           const SizedBox(height: 12),
         ],
         _interpretationCard(
-          title: '健康提醒',
+          title: tr('健康提醒'),
           cs: cs,
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.start,
@@ -1566,8 +1616,8 @@ class _ZiweiChartScreenState extends State<ZiweiChartScreen> {
                   Icon(Icons.warning, size: 14, color: context.colors.warning),
                   const SizedBox(width: 4),
                   Expanded(
-                    child:                   Text(
-                      '民俗文化参考·非医疗诊断·身体部位按地支脏腑对应·如有不适请就医',
+                    child: Text(
+                      tr('民俗文化参考·非医疗诊断·身体部位按地支脏腑对应·如有不适请就医'),
                       style: TextStyle(fontSize: 10, color: context.colors.warning),
                     ),
                   ),
@@ -1576,7 +1626,7 @@ class _ZiweiChartScreenState extends State<ZiweiChartScreen> {
               const SizedBox(height: 8),
               if (healthItems.isEmpty)
                 Text(
-                  '所选区间内流年疾厄宫未见明显煞忌信号。',
+                  tr('所选区间内流年疾厄宫未见明显煞忌信号。'),
                   style: TextStyle(fontSize: 12, color: cs.onSurfaceVariant),
                 )
               else
@@ -1589,7 +1639,7 @@ class _ZiweiChartScreenState extends State<ZiweiChartScreen> {
                       () => _showAllHealth = !_showAllHealth,
                     ),
                     child: Text(
-                      _showAllHealth ? '收起（仅看未来 30 年）' : '展开全部（终身）',
+                      tr(_showAllHealth ? '收起（仅看未来 30 年）' : '展开全部（终身）'),
                     ),
                   ),
                 ),
@@ -1778,7 +1828,7 @@ class _CitySearchDialogState extends State<_CitySearchDialog> {
   Widget build(BuildContext context) {
     final screenH = MediaQuery.of(context).size.height;
     return AlertDialog(
-      title: const Text('选择出生城市'),
+      title: Text(tr('选择出生城市')),
       content: SizedBox(
         width: double.maxFinite,
         height: screenH * 0.7,
@@ -1786,9 +1836,9 @@ class _CitySearchDialogState extends State<_CitySearchDialog> {
           mainAxisSize: MainAxisSize.min,
           children: [
             SegmentedButton<bool>(
-              segments: const [
-                ButtonSegment(value: true, label: Text('国内')),
-                ButtonSegment(value: false, label: Text('国外')),
+              segments: [
+                ButtonSegment(value: true, label: Text(tr('国内'))),
+                ButtonSegment(value: false, label: Text(tr('国外'))),
               ],
               selected: {_isDomestic},
               onSelectionChanged: (s) {
@@ -1800,12 +1850,12 @@ class _CitySearchDialogState extends State<_CitySearchDialog> {
             TextField(
               controller: _queryCtrl,
               autofocus: true,
-              decoration: const InputDecoration(
-                prefixIcon: Icon(Icons.search),
-                labelText: '搜索城市 / 省份 / 英文名',
-                hintText: '如 北京、上海、广州、浙江、Tokyo',
+              decoration: InputDecoration(
+                prefixIcon: const Icon(Icons.search),
+                labelText: tr('搜索城市 / 省份 / 英文名'),
+                hintText: tr('如 北京、上海、广州、浙江、Tokyo'),
                 isDense: true,
-                border: OutlineInputBorder(),
+                border: const OutlineInputBorder(),
               ),
               onChanged: _runSearch,
             ),
@@ -1833,18 +1883,13 @@ class _CitySearchDialogState extends State<_CitySearchDialog> {
       actions: [
         TextButton(
           onPressed: () => Navigator.pop(context),
-          child: const Text('取消'),
+          child: Text(tr('取消')),
         ),
       ],
     );
   }
 }
 
-/// 「添加到命盘库」名称输入弹窗。
-///
-/// [TextEditingController] 由本 State 持有并在 [State.dispose] 中销毁——
-/// 该 dispose 晚于路由退场动画，避免退场期间误用已销毁的 controller。
-/// 用户输入的名字通过 `Navigator.pop(context, name)` 原样返回给调用方。
 class _ZiweiSaveNameDialog extends StatefulWidget {
   final String defaultName;
 
@@ -1867,12 +1912,12 @@ class _ZiweiSaveNameDialogState extends State<_ZiweiSaveNameDialog> {
   @override
   Widget build(BuildContext context) {
     return AlertDialog(
-      title: const Text('添加到命盘库'),
+      title: Text(tr('添加到命盘库')),
       content: TextField(
         controller: _controller,
-        decoration: const InputDecoration(
-          labelText: '命盘名称',
-          border: OutlineInputBorder(),
+        decoration: InputDecoration(
+          labelText: tr('命盘名称'),
+          border: const OutlineInputBorder(),
         ),
         autofocus: true,
         textInputAction: TextInputAction.done,
@@ -1880,14 +1925,14 @@ class _ZiweiSaveNameDialogState extends State<_ZiweiSaveNameDialog> {
       actions: [
         TextButton(
           onPressed: () => Navigator.pop(context),
-          child: const Text('取消'),
+          child: Text(tr('取消')),
         ),
         FilledButton(
           onPressed: () {
             final v = _controller.text.trim();
             Navigator.pop(context, v.isEmpty ? widget.defaultName : v);
           },
-          child: const Text('保存'),
+          child: Text(tr('保存')),
         ),
       ],
     );

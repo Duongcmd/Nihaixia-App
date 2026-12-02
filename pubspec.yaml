@@ -42,6 +42,7 @@ flutter:
   uses-material-design: true
 
   assets:
+    - assets/i18n/
     - assets/llm/persona.md
     - assets/data/formulas.json
     - assets/data/formula_oral_hints.json

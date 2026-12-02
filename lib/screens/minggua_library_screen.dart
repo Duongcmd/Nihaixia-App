@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import '../data/minggua_data.dart';
+import '../i18n/i18n.dart';
 import 'markdown_doc_screen.dart';
 
 /// 倪师《天纪·四柱命卦》讲义库浏览页。
@@ -18,21 +19,21 @@ class MingGuaLibraryScreen extends StatelessWidget {
         .toList();
 
     return Scaffold(
-      appBar: AppBar(title: const Text('四柱命卦讲义')),
+      appBar: AppBar(title: Text(tr('四柱命卦讲义'))),
       body: ListView(
         padding: const EdgeInsets.all(16),
         children: [
-          _SectionHeader('排法（算法源）'),
+          _SectionHeader(tr('排法（算法源）')),
           for (final e in overview) _entryTile(context, e),
           const SizedBox(height: 8),
-          _SectionHeader('批卦补充'),
+          _SectionHeader(tr('批卦补充')),
           for (final e in supplements) _entryTile(context, e),
           const SizedBox(height: 8),
-          _SectionHeader('64 卦 · 先天/后天/值年卦批解'),
+          _SectionHeader(tr('64 卦 · 先天/后天/值年卦批解')),
           for (final e in hexes) _entryTile(context, e),
           const SizedBox(height: 16),
           Text(
-            '内容逐字摘自倪海厦《天纪·四柱命卦》讲义；属传统文化参考，非医疗建议。',
+            tr('内容逐字摘自倪海厦《天纪·四柱命卦》讲义；属传统文化参考，非医疗建议。'),
             textAlign: TextAlign.center,
             style: TextStyle(fontSize: 10, color: cs.outline, height: 1.6),
           ),
@@ -48,24 +49,26 @@ class MingGuaLibraryScreen extends StatelessWidget {
         dense: true,
         leading: Text(
           e.seq == 0
-              ? '法'
+              ? termShort('法')
               : e.seq == 65
-              ? '补'
-              : '第${e.seq}卦',
+              ? termShort('补')
+              : trf('第{0}卦', [e.seq]),
           style: TextStyle(
             fontWeight: FontWeight.bold,
             color: Theme.of(context).colorScheme.primary,
           ),
         ),
-        title: Text(e.title, maxLines: 1, overflow: TextOverflow.ellipsis),
+        title: Text(trTokens(e.title), maxLines: 1, overflow: TextOverflow.ellipsis),
         trailing: const Icon(Icons.chevron_right, size: 18),
         onTap: () => Navigator.push(
           context,
           MaterialPageRoute(
             builder: (_) => MarkdownDocScreen(
-              title: e.seq == 0 ? '八字的排列方法' : '四柱命卦·${e.title}',
+              title: e.seq == 0
+                  ? tr('八字的排列方法')
+                  : '${tr('四柱命卦')}·${trTokens(e.title)}',
               asset: e.asset,
-              footer: '倪师《天纪·四柱命卦》讲义 · 传统文化参考',
+              footer: tr('倪师《天纪·四柱命卦》讲义 · 传统文化参考'),
             ),
           ),
         ),

@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 
 import '../services/bazi_service.dart';
+import '../i18n/i18n.dart';
 import '../engine/bazi_analysis.dart'
     show BaZiAnalysis, branchHiddenStems;
 import '../theme/app_colors.dart';
@@ -29,7 +30,7 @@ class BaZiFourPillarsCard extends StatelessWidget {
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
             Text(
-              '四柱',
+              tr('四柱'),
               style: TextStyle(
                 fontSize: 14,
                 fontWeight: FontWeight.bold,
@@ -38,56 +39,69 @@ class BaZiFourPillarsCard extends StatelessWidget {
             ),
             const SizedBox(height: 10),
             Row(
+              crossAxisAlignment: CrossAxisAlignment.start,
               children: [
                 for (int i = 0; i < 4; i++)
                   Expanded(
-                    child: Column(
-                      children: [
-                        Text(
-                          _pillarLabels[i],
-                          style: TextStyle(
-                            fontSize: 11,
-                            color: cs.onSurfaceVariant,
+                    child: Padding(
+                      padding: const EdgeInsets.symmetric(horizontal: 2),
+                      child: Column(
+                        children: [
+                          Text(
+                            tr(_pillarLabels[i]),
+                            style: TextStyle(
+                              fontSize: 11,
+                              color: cs.onSurfaceVariant,
+                            ),
                           ),
-                        ),
-                        const SizedBox(height: 4),
-                        Text(
-                          pillars[i],
-                          style: const TextStyle(
-                            fontSize: 22,
-                            fontWeight: FontWeight.bold,
+                          const SizedBox(height: 4),
+                          Text(
+                            termShort(pillars[i]),
+                            textAlign: TextAlign.center,
+                            style: const TextStyle(
+                              fontSize: 16,
+                              fontWeight: FontWeight.bold,
+                            ),
                           ),
-                        ),
-                        const SizedBox(height: 2),
-                        Text(
-                          result.tenGods[i],
-                          style: TextStyle(fontSize: 11, color: cs.primary),
-                        ),
-                        const SizedBox(height: 3),
-                        // 藏干+副星（如 申→庚伤官 壬正财 戊劫财）：与详批引擎同源
-                        Text(
-                          [
-                            for (var j = 0;
-                                j <
-                                    result.hiddenTenGods[i].length;
-                                j++)
-                              '${branchHiddenStems(pillars[i].substring(1, 2))[j]}${result.hiddenTenGods[i][j]}',
-                          ].join(' '),
-                          style: TextStyle(
-                            fontSize: 10,
-                            color: cs.onSurfaceVariant,
+                          if (!I18n.isZh)
+                            Text(
+                              pillars[i],
+                              style: TextStyle(
+                                fontSize: 11,
+                                color: cs.onSurfaceVariant,
+                              ),
+                            ),
+                          const SizedBox(height: 2),
+                          Text(
+                            termShort(result.tenGods[i]),
+                            textAlign: TextAlign.center,
+                            style: TextStyle(fontSize: 11, color: cs.primary),
                           ),
-                        ),
-                        const SizedBox(height: 2),
-                        // 纳音（如 甲子→海中金）：sxwnl 权威表
-                        Text(
-                          nayinOfPillar(pillars[i]),
-                          style: TextStyle(
-                            fontSize: 10,
-                            color: cs.onSurfaceVariant,
+                          const SizedBox(height: 3),
+                          Text(
+                            [
+                              for (var j = 0;
+                                  j < result.hiddenTenGods[i].length;
+                                  j++)
+                                '${termShort(branchHiddenStems(pillars[i].substring(1, 2))[j])}·${termShort(result.hiddenTenGods[i][j])}',
+                            ].join('\n'),
+                            textAlign: TextAlign.center,
+                            style: TextStyle(
+                              fontSize: 9,
+                              color: cs.onSurfaceVariant,
+                            ),
                           ),
-                        ),
-                      ],
+                          const SizedBox(height: 2),
+                          Text(
+                            termShort(nayinOfPillar(pillars[i])),
+                            textAlign: TextAlign.center,
+                            style: TextStyle(
+                              fontSize: 10,
+                              color: cs.onSurfaceVariant,
+                            ),
+                          ),
+                        ],
+                      ),
                     ),
                   ),
               ],
@@ -98,15 +112,19 @@ class BaZiFourPillarsCard extends StatelessWidget {
                 Icon(Icons.block_outlined, size: 16, color: cs.onSurfaceVariant),
                 const SizedBox(width: 6),
                 Text(
-                  '空亡（各柱）',
+                  tr('空亡（各柱）'),
                   style: TextStyle(fontSize: 12, color: cs.onSurfaceVariant),
                 ),
                 const SizedBox(width: 8),
-                Text(
-                  result.kongWangPillars.join(' / '),
-                  style: const TextStyle(
-                    fontSize: 13,
-                    fontWeight: FontWeight.w600,
+                Expanded(
+                  child: Text(
+                    result.kongWangPillars
+                        .map((k) => trTokens(k, compact: true))
+                        .join(' / '),
+                    style: const TextStyle(
+                      fontSize: 13,
+                      fontWeight: FontWeight.w600,
+                    ),
                   ),
                 ),
               ],
@@ -117,12 +135,12 @@ class BaZiFourPillarsCard extends StatelessWidget {
                 Icon(Icons.child_care_outlined, size: 16, color: cs.onSurfaceVariant),
                 const SizedBox(width: 6),
                 Text(
-                  '胎元 / 胎息',
+                  tr('胎元 / 胎息'),
                   style: TextStyle(fontSize: 12, color: cs.onSurfaceVariant),
                 ),
                 const SizedBox(width: 8),
                 Text(
-                  '${result.taiYuan} / ${result.taiXi}',
+                  '${termShort(result.taiYuan)} / ${termShort(result.taiXi)}',
                   style: const TextStyle(
                     fontSize: 13,
                     fontWeight: FontWeight.w600,
@@ -154,7 +172,7 @@ class BaZiRelationsCard extends StatelessWidget {
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
             Text(
-              '地支刑冲合害',
+              tr('地支刑冲合害'),
               style: TextStyle(
                 fontSize: 14,
                 fontWeight: FontWeight.bold,
@@ -164,7 +182,7 @@ class BaZiRelationsCard extends StatelessWidget {
             const SizedBox(height: 8),
             rel.isEmpty
                 ? Text(
-                    '四柱地支间无明显刑冲合害',
+                    tr('四柱地支间无明显刑冲合害'),
                     style: TextStyle(fontSize: 12, color: cs.onSurfaceVariant),
                   )
                 : Wrap(
@@ -175,7 +193,7 @@ class BaZiRelationsCard extends StatelessWidget {
                         Chip(
                           backgroundColor: cs.secondaryContainer,
                           label: Text(
-                            r,
+                            trTokens(r, compact: true),
                             style: TextStyle(color: cs.onSecondaryContainer),
                           ),
                           visualDensity: VisualDensity.compact,
@@ -206,7 +224,7 @@ class BaZiTwelveStagesCard extends StatelessWidget {
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
             Text(
-              '长生十二神（日干起）',
+              tr('长生十二神（日干起）'),
               style: TextStyle(
                 fontSize: 14,
                 fontWeight: FontWeight.bold,
@@ -221,7 +239,7 @@ class BaZiTwelveStagesCard extends StatelessWidget {
                     child: Column(
                       children: [
                         Text(
-                          _pillarLabels[i],
+                          tr(_pillarLabels[i]),
                           style: TextStyle(
                             fontSize: 11,
                             color: cs.onSurfaceVariant,
@@ -229,9 +247,10 @@ class BaZiTwelveStagesCard extends StatelessWidget {
                         ),
                         const SizedBox(height: 4),
                         Text(
-                          stages[i],
+                          termShort(stages[i]),
+                          textAlign: TextAlign.center,
                           style: const TextStyle(
-                            fontSize: 15,
+                            fontSize: 14,
                             fontWeight: FontWeight.w600,
                           ),
                         ),
@@ -242,7 +261,7 @@ class BaZiTwelveStagesCard extends StatelessWidget {
             ),
             const SizedBox(height: 6),
             Text(
-              '火土同宫 / 水土同宫口径可在输入区切换',
+              tr('火土同宫 / 水土同宫口径可在输入区切换'),
               style: TextStyle(fontSize: 11, color: cs.onSurfaceVariant),
             ),
           ],
@@ -255,12 +274,14 @@ class BaZiTwelveStagesCard extends StatelessWidget {
 /// 八字详批卡：格局 / 日主强弱 / 神煞 / 五行 / 用神忌神。
 class BaZiAnalysisCard extends StatelessWidget {
   final BaZiAnalysis analysis;
-  const BaZiAnalysisCard({super.key, required this.analysis});
+  final String Function(String)? textTransform;
+  const BaZiAnalysisCard({super.key, required this.analysis, this.textTransform});
 
   @override
   Widget build(BuildContext context) {
     final cs = Theme.of(context).colorScheme;
     final a = analysis;
+    final tx = textTransform ?? (String s) => trTokens(s);
     return Container(
       width: double.infinity,
       padding: const EdgeInsets.all(10),
@@ -276,24 +297,27 @@ class BaZiAnalysisCard extends StatelessWidget {
             children: [
               Icon(Icons.insights_outlined, size: 16, color: cs.primary),
               const SizedBox(width: 6),
-              const Text(
-                '八字详批',
-                style: TextStyle(fontSize: 12, fontWeight: FontWeight.bold),
+              Text(
+                tr('八字详批'),
+                style: const TextStyle(fontSize: 12, fontWeight: FontWeight.bold),
               ),
               const Spacer(),
-              Text(
-                '格局 · ${a.pattern}',
-                style: TextStyle(
-                  fontSize: 12,
-                  fontWeight: FontWeight.w700,
-                  color: cs.primary,
+              Flexible(
+                child: Text(
+                  '${tr("格局")} · ${termShort(a.pattern)}',
+                  overflow: TextOverflow.ellipsis,
+                  style: TextStyle(
+                    fontSize: 12,
+                    fontWeight: FontWeight.w700,
+                    color: cs.primary,
+                  ),
                 ),
               ),
             ],
           ),
           const SizedBox(height: 6),
           Text(
-            a.patternDesc,
+            tx(a.patternDesc),
             style: TextStyle(fontSize: 12, color: cs.onSurfaceVariant),
           ),
           const SizedBox(height: 6),
@@ -301,14 +325,14 @@ class BaZiAnalysisCard extends StatelessWidget {
             spacing: 6,
             runSpacing: 4,
             children: [
-              _chip(cs, '日主 ${a.dayMaster}', cs.onSurface),
-              _chip(cs, a.strengthLevel, _strengthColor(context, level: a.strengthLevel)),
+              _chip(cs, '${tr("日主")} ${termShort(a.dayMaster)}', cs.onSurface),
+              _chip(cs, tr(a.strengthLevel), _strengthColor(context, level: a.strengthLevel)),
             ],
           ),
           if (a.shensha.isNotEmpty) ...[
             const SizedBox(height: 6),
             Text(
-              '神煞',
+              tr('神煞'),
               style: TextStyle(
                 fontSize: 10,
                 fontWeight: FontWeight.w600,
@@ -321,13 +345,17 @@ class BaZiAnalysisCard extends StatelessWidget {
               runSpacing: 4,
               children: [
                 for (final s in a.shensha)
-                  _chip(cs, '${s.name} · ${s.pillar}${s.pos}', cs.primary),
+                  _chip(
+                    cs,
+                    '${termShort(s.name)} · ${trTokens("${s.pillar}${s.pos}", compact: true)}',
+                    cs.primary,
+                  ),
               ],
             ),
           ],
           const SizedBox(height: 6),
           Text(
-            '五行',
+            tr('五行'),
             style: TextStyle(
               fontSize: 10,
               fontWeight: FontWeight.w600,
@@ -351,14 +379,14 @@ class BaZiAnalysisCard extends StatelessWidget {
                     child: Column(
                       children: [
                         Text(
-                          e.element,
+                          termShort(e.element),
                           style: const TextStyle(
                             fontSize: 12,
                             fontWeight: FontWeight.bold,
                           ),
                         ),
                         Text(
-                          e.status,
+                          trTokens(e.status, compact: true),
                           style: TextStyle(
                             fontSize: 10,
                             color: cs.onSurfaceVariant,
@@ -377,28 +405,30 @@ class BaZiAnalysisCard extends StatelessWidget {
             crossAxisAlignment: WrapCrossAlignment.center,
             children: [
               Text(
-                '用神',
+                tr('用神'),
                 style: TextStyle(
                   fontSize: 10,
                   fontWeight: FontWeight.w700,
                   color: cs.primary,
                 ),
               ),
-              for (final x in a.favorable) _chip(cs, x, context.colors.success),
+              for (final x in a.favorable)
+                _chip(cs, trTokens(x, compact: true), context.colors.success),
               Text(
-                '忌神',
+                tr('忌神'),
                 style: TextStyle(
                   fontSize: 10,
                   fontWeight: FontWeight.w700,
                   color: cs.error,
                 ),
               ),
-              for (final x in a.unfavorable) _chip(cs, x, cs.error),
+              for (final x in a.unfavorable)
+                _chip(cs, trTokens(x, compact: true), cs.error),
             ],
           ),
           const SizedBox(height: 6),
           Text(
-            a.suggestion,
+            tx(a.suggestion),
             style: TextStyle(
               fontSize: 12,
               height: 1.5,

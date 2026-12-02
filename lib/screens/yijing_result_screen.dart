@@ -1,18 +1,46 @@
 import 'package:flutter/material.dart';
 import '../engine/yijing_engine.dart';
+import '../i18n/i18n.dart';
 import '../services/classic_search_service.dart';
+import '../widgets/translate_controls.dart';
 import 'yijing_detail_screen.dart';
 import 'llm_ask_screen.dart';
 
 /// 解卦结果页：本卦 / 动爻 / 变卦 / 互卦
-class YiJingResultScreen extends StatelessWidget {
+class YiJingResultScreen extends StatefulWidget {
   final CastResult cast;
 
   const YiJingResultScreen({super.key, required this.cast});
 
+  @override
+  State<YiJingResultScreen> createState() => _YiJingResultScreenState();
+}
+
+class _YiJingResultScreenState extends State<YiJingResultScreen> {
+  late final FieldTranslator _ft = FieldTranslator(() {
+    if (mounted) setState(() {});
+  });
+
+  @override
+  void initState() {
+    super.initState();
+    _runTranslate();
+  }
+
+  void _runTranslate() {
+    final c = widget.cast;
+    _ft.run([
+      c.primary.judgement,
+      if (c.movingLines.isEmpty) c.movingText else ...c.movingTexts,
+      c.changed?.judgement,
+      c.nuclear?.judgement,
+    ]);
+  }
+
   /// 卦象摘要：本地引擎已排出本卦/动爻/变卦/互卦，
   /// 并附《天纪·人间道》原文，模型只解读、不重算。
   String _digest() {
+    final cast = widget.cast;
     final b = StringBuffer()
       ..writeln('起卦法：${cast.method}')
       ..writeln('本卦：第${cast.primary.seq}卦 ${cast.primary.name}｜'
@@ -36,12 +64,16 @@ class YiJingResultScreen extends StatelessWidget {
   }
 
   void _askNishi(BuildContext context) {
+    final cast = widget.cast;
     Navigator.push(
       context,
       MaterialPageRoute(
         builder: (_) => LlmAskScreen(
-          prefill: '请按倪师天纪的思路解这一卦：本卦与变卦的吉凶、'
-              '动爻的提示，以及人间道上的应对。',
+          prefill: I18n.isZh
+              ? '请按倪师天纪的思路解这一卦：本卦与变卦的吉凶、'
+                  '动爻的提示，以及人间道上的应对。'
+              : 'Hãy luận giải quẻ Kinh Dịch này theo tư tưởng Thiên Kỷ của thầy Nghê Hải Hạ: '
+                  'cát hung của Bản quái và Biến quái, gợi ý của Hào động và cách ứng xử Nhân Gian Đạo.',
           seedHits: [
             ClassicHit(
               source: 'yijing',
@@ -59,15 +91,17 @@ class YiJingResultScreen extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final cast = widget.cast;
     final colorScheme = Theme.of(context).colorScheme;
 
     return Scaffold(
       appBar: AppBar(
-        title: const Text('解卦结果'),
+        title: Text(tr('解卦结果')),
         actions: [
+          TranslateModeButton(onChanged: (_) => _runTranslate()),
           IconButton(
             icon: const Icon(Icons.forum_outlined),
-            tooltip: '请倪师解此卦',
+            tooltip: tr('请倪师解此卦'),
             onPressed: () => _askNishi(context),
           ),
         ],
@@ -75,18 +109,19 @@ class YiJingResultScreen extends StatelessWidget {
       body: ListView(
         padding: const EdgeInsets.all(16),
         children: [
+          FieldTranslationBanner(translator: _ft, onRetry: _runTranslate),
           Center(
-            child: Text(cast.method,
+            child: Text(trTokens(cast.method),
                 textAlign: TextAlign.center,
                 style: TextStyle(color: colorScheme.onSurfaceVariant)),
           ),
           const SizedBox(height: 16),
           // 本卦
           _ResultCard(
-            label: '本卦',
+            label: tr('本卦'),
             symbol: cast.primarySymbol,
-            name: '第${cast.primary.seq}卦 · ${cast.primary.name}',
-            body: '「${cast.primary.judgement}」',
+            name: '${trf('第{0}卦', [cast.primary.seq])} · ${term(cast.primary.name)}',
+            body: _ft.show(cast.primary.judgement),
             onTap: () => Navigator.push(
               context,
               MaterialPageRoute(
@@ -108,16 +143,20 @@ class YiJingResultScreen extends StatelessWidget {
                     children: [
                       Icon(Icons.flag, size: 18, color: colorScheme.primary),
                       const SizedBox(width: 6),
-                      Text(cast.movingTitles.join('、'),
+                      Expanded(
+                        child: Text(
+                          cast.movingTitles.map((t) => trTokens(t)).join(' · '),
                           style: TextStyle(
                               color: colorScheme.onPrimaryContainer,
                               fontWeight: FontWeight.bold,
-                              fontSize: 16)),
+                              fontSize: 16),
+                        ),
+                      ),
                     ],
                   ),
                   const SizedBox(height: 8),
                   if (cast.movingLines.isEmpty)
-                    Text('「${cast.movingText}」',
+                    Text(_ft.show(cast.movingText),
                         style: TextStyle(
                             fontSize: 14,
                             height: 1.6,
@@ -126,7 +165,7 @@ class YiJingResultScreen extends StatelessWidget {
                     for (var i = 0; i < cast.movingLines.length; i++) ...[
                       if (i > 0) const SizedBox(height: 6),
                       Text(
-                        '${cast.movingTitles[i]}：「${cast.movingTexts[i]}」',
+                        '${termShort(cast.movingTitles[i])}：${_ft.show(cast.movingTexts[i])}',
                         style: TextStyle(
                             fontSize: 14,
                             height: 1.6,
@@ -140,10 +179,12 @@ class YiJingResultScreen extends StatelessWidget {
           if (cast.changed != null) ...[
             const SizedBox(height: 12),
             _ResultCard(
-              label: '变卦（${cast.movingLines.isEmpty ? cast.moving : cast.movingLines.length}爻动）',
+              label: '${tr('变卦')}（${trf('{0}爻动', [
+                cast.movingLines.isEmpty ? cast.moving : cast.movingLines.length
+              ])}）',
               symbol: cast.changedSymbol!,
-              name: '第${cast.changed!.seq}卦 · ${cast.changed!.name}',
-              body: '「${cast.changed!.judgement}」',
+              name: '${trf('第{0}卦', [cast.changed!.seq])} · ${term(cast.changed!.name)}',
+              body: _ft.show(cast.changed!.judgement),
               onTap: () => Navigator.push(
                 context,
                 MaterialPageRoute(
@@ -155,10 +196,10 @@ class YiJingResultScreen extends StatelessWidget {
           if (cast.nuclear != null) ...[
             const SizedBox(height: 12),
             _ResultCard(
-              label: '互卦',
+              label: tr('互卦'),
               symbol: cast.nuclearSymbol!,
-              name: '第${cast.nuclear!.seq}卦 · ${cast.nuclear!.name}',
-              body: '「${cast.nuclear!.judgement}」',
+              name: '${trf('第{0}卦', [cast.nuclear!.seq])} · ${term(cast.nuclear!.name)}',
+              body: _ft.show(cast.nuclear!.judgement),
               onTap: () => Navigator.push(
                 context,
                 MaterialPageRoute(
@@ -169,8 +210,8 @@ class YiJingResultScreen extends StatelessWidget {
           ],
           const SizedBox(height: 16),
           Text(
-            '解卦提示：静卦以卦辞为主断；有动爻以动爻之辞为主断，兼看本卦卦辞与变卦卦辞。'
-            '卦辞/爻辞为通行本《周易》原文；人事应用出自倪海厦《天纪·人间道》。',
+            tr('解卦提示：静卦以卦辞为主断；有动爻以动爻之辞为主断，兼看本卦卦辞与变卦卦辞。'
+                '卦辞/爻辞为通行本《周易》原文；人事应用出自倪海厦《天纪·人间道》。'),
             textAlign: TextAlign.center,
             style: TextStyle(fontSize: 12, color: colorScheme.outline, height: 1.6),
           ),

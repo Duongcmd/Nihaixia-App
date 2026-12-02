@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:package_info_plus/package_info_plus.dart';
 import '../data/database_helper.dart';
 import '../data/changelog_repository.dart';
+import '../i18n/i18n.dart';
 import '../theme/app_colors.dart';
 
 /// App 更新后弹窗「本次更新了什么」。
@@ -46,7 +47,7 @@ class WhatsNewService {
           children: [
             Icon(Icons.new_releases, color: ctx.colors.success),
             const SizedBox(width: 8),
-            Expanded(child: Text('更新到 v$version')),
+            Expanded(child: Text(trf('更新到 v{0}', [version]))),
           ],
         ),
         content: SingleChildScrollView(
@@ -83,7 +84,7 @@ class WhatsNewService {
         actions: [
           FilledButton(
             onPressed: () => Navigator.pop(ctx),
-            child: const Text('知道了'),
+            child: Text(tr('知道了')),
           ),
         ],
       ),

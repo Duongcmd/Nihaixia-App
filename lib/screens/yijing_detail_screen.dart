@@ -3,10 +3,12 @@ import '../data/yijing_data.dart';
 import '../data/yijing_lecture_data.dart';
 import '../data/minggua_data.dart';
 import '../engine/yijing_engine.dart';
+import '../i18n/i18n.dart';
+import '../widgets/translate_controls.dart';
 import 'markdown_doc_screen.dart';
 
 /// 单卦详情页：卦符 / 卦辞 / 倪师人间道 / 六爻爻辞
-class YiJingHexagramDetailScreen extends StatelessWidget {
+class YiJingHexagramDetailScreen extends StatefulWidget {
   final Hexagram hex;
   final int highlightLine; // 0 = 不高亮
 
@@ -17,17 +19,47 @@ class YiJingHexagramDetailScreen extends StatelessWidget {
   });
 
   @override
+  State<YiJingHexagramDetailScreen> createState() =>
+      _YiJingHexagramDetailScreenState();
+}
+
+class _YiJingHexagramDetailScreenState
+    extends State<YiJingHexagramDetailScreen> {
+  late final FieldTranslator _ft = FieldTranslator(() {
+    if (mounted) setState(() {});
+  });
+
+  @override
+  void initState() {
+    super.initState();
+    _runTranslate();
+  }
+
+  void _runTranslate() {
+    final h = widget.hex;
+    _ft.run([h.judgement, h.renjian, ...h.lines]);
+  }
+
+  @override
   Widget build(BuildContext context) {
+    final hex = widget.hex;
+    final highlightLine = widget.highlightLine;
     final colorScheme = Theme.of(context).colorScheme;
     final upper = kTrigrams[hex.upper];
     final lower = kTrigrams[hex.lower];
     final lines = YiJingEngine.linesOf(hex);
 
     return Scaffold(
-      appBar: AppBar(title: Text('第${hex.seq}卦 · ${hex.name}')),
+      appBar: AppBar(
+        title: Text('${trf('第{0}卦', [hex.seq])} · ${term(hex.name)}'),
+        actions: [
+          TranslateModeButton(onChanged: (_) => _runTranslate()),
+        ],
+      ),
       body: ListView(
         padding: const EdgeInsets.all(16),
         children: [
+          FieldTranslationBanner(translator: _ft, onRetry: _runTranslate),
           // 卦符 + 卦名
           Center(
             child: Column(
@@ -39,7 +71,7 @@ class YiJingHexagramDetailScreen extends StatelessWidget {
                 ),
                 const SizedBox(height: 8),
                 Text(
-                  hex.name,
+                  term(hex.name),
                   style: const TextStyle(
                     fontSize: 20,
                     fontWeight: FontWeight.bold,
@@ -47,7 +79,8 @@ class YiJingHexagramDetailScreen extends StatelessWidget {
                 ),
                 const SizedBox(height: 4),
                 Text(
-                  '上${upper.name}${upper.symbol}（${upper.nature}）· 下${lower.name}${lower.symbol}（${lower.nature}）',
+                  '${tr('上卦')}${termShort(upper.name)}${upper.symbol}（${termShort(upper.nature)}）· '
+                  '${tr('下卦')}${termShort(lower.name)}${lower.symbol}（${termShort(lower.nature)}）',
                   style: TextStyle(
                     fontSize: 12,
                     color: colorScheme.onSurfaceVariant,
@@ -73,7 +106,7 @@ class YiJingHexagramDetailScreen extends StatelessWidget {
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
                   Text(
-                    '卦辞',
+                    tr('卦辞'),
                     style: TextStyle(
                       color: colorScheme.primary,
                       fontWeight: FontWeight.bold,
@@ -81,7 +114,7 @@ class YiJingHexagramDetailScreen extends StatelessWidget {
                   ),
                   const SizedBox(height: 8),
                   Text(
-                    '「${hex.judgement}」',
+                    _ft.show(hex.judgement),
                     style: const TextStyle(fontSize: 16, height: 1.6),
                   ),
                 ],
@@ -98,7 +131,7 @@ class YiJingHexagramDetailScreen extends StatelessWidget {
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
                   Text(
-                    '倪师《天纪·人间道》',
+                    tr('倪师《天纪·人间道》'),
                     style: TextStyle(
                       color: colorScheme.onTertiaryContainer,
                       fontWeight: FontWeight.bold,
@@ -106,7 +139,7 @@ class YiJingHexagramDetailScreen extends StatelessWidget {
                   ),
                   const SizedBox(height: 8),
                   Text(
-                    hex.renjian,
+                    _ft.show(hex.renjian),
                     style: TextStyle(
                       fontSize: 14,
                       height: 1.6,
@@ -127,17 +160,17 @@ class YiJingHexagramDetailScreen extends StatelessWidget {
                   Icons.record_voice_over,
                   color: colorScheme.primary,
                 ),
-                title: const Text(
-                  '倪师《天纪·人间道》讲课文稿',
-                  style: TextStyle(fontWeight: FontWeight.bold),
+                title: Text(
+                  tr('倪师《天纪·人间道》讲课文稿'),
+                  style: const TextStyle(fontWeight: FontWeight.bold),
                 ),
-                subtitle: const Text('阅读倪师对本卦的完整讲义'),
+                subtitle: Text(tr('阅读倪师对本卦的完整讲义')),
                 trailing: const Icon(Icons.chevron_right),
                 onTap: () => Navigator.push(
                   context,
                   MaterialPageRoute(
                     builder: (_) => MarkdownDocScreen(
-                      title: '第${hex.seq}卦 · ${hex.name} · 倪师《人间道》',
+                      title: '${trf('第{0}卦', [hex.seq])} · ${term(hex.name)} · ${tr('人间道')}',
                       asset: asset,
                     ),
                   ),
@@ -155,19 +188,19 @@ class YiJingHexagramDetailScreen extends StatelessWidget {
                   Icons.calculate_outlined,
                   color: colorScheme.secondary,
                 ),
-                title: const Text(
-                  '倪师《天纪·四柱命卦》讲义',
-                  style: TextStyle(fontWeight: FontWeight.bold),
+                title: Text(
+                  tr('倪师《天纪·四柱命卦》讲义'),
+                  style: const TextStyle(fontWeight: FontWeight.bold),
                 ),
-                subtitle: const Text('此卦作为先天/后天/值年卦的批解'),
+                subtitle: Text(tr('此卦作为先天/后天/值年卦的批解')),
                 trailing: const Icon(Icons.chevron_right),
                 onTap: () => Navigator.push(
                   context,
                   MaterialPageRoute(
                     builder: (_) => MarkdownDocScreen(
-                      title: '四柱命卦·${hex.name}',
+                      title: '${tr('四柱命卦')}·${term(hex.name)}',
                       asset: mgAsset,
-                      footer: '倪师《天纪·四柱命卦》讲义 · 传统文化参考',
+                      footer: tr('倪师《天纪·四柱命卦》讲义 · 传统文化参考'),
                     ),
                   ),
                 ),
@@ -183,7 +216,7 @@ class YiJingHexagramDetailScreen extends StatelessWidget {
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
                   Text(
-                    '六爻爻辞（自下而上）',
+                    tr('六爻爻辞（自下而上）'),
                     style: TextStyle(
                       color: colorScheme.primary,
                       fontWeight: FontWeight.bold,
@@ -192,8 +225,8 @@ class YiJingHexagramDetailScreen extends StatelessWidget {
                   const SizedBox(height: 8),
                   for (var i = 0; i < 6; i++) ...[
                     _LineTile(
-                      title: YiJingEngine.lineTitle(i + 1, lines[i] == 1),
-                      text: hex.lines[i],
+                      title: termShort(YiJingEngine.lineTitle(i + 1, lines[i] == 1)),
+                      text: _ft.show(hex.lines[i]),
                       yang: lines[i] == 1,
                       highlight: highlightLine == i + 1,
                     ),
@@ -205,7 +238,7 @@ class YiJingHexagramDetailScreen extends StatelessWidget {
           ),
           const SizedBox(height: 16),
           Text(
-            '卦辞/爻辞：通行本《周易》原文 · 人事应用：倪海厦《天纪·人间道》',
+            tr('卦辞/爻辞：通行本《周易》原文 · 人事应用：倪海厦《天纪·人间道》'),
             textAlign: TextAlign.center,
             style: TextStyle(fontSize: 10, color: colorScheme.outline),
           ),

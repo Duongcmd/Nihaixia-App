@@ -3,22 +3,54 @@ import '../widgets/state_view.dart';
 import '../engine/diagnostic_rules.dart';
 import '../data/formula_repository.dart';
 import '../widgets/meridian_icons.dart';
+import '../widgets/translate_controls.dart';
+import '../i18n/i18n.dart';
 import '../theme/app_colors.dart';
 import 'formula_detail_screen.dart';
 import 'chat_screen.dart';
 
-class MeridianDetailScreen extends StatelessWidget {
+class MeridianDetailScreen extends StatefulWidget {
   final String meridian;
 
   const MeridianDetailScreen({super.key, required this.meridian});
+
+  @override
+  State<MeridianDetailScreen> createState() => _MeridianDetailScreenState();
+}
+
+class _MeridianDetailScreenState extends State<MeridianDetailScreen> {
+  late final FieldTranslator _ft = FieldTranslator(() {
+    if (mounted) setState(() {});
+  });
+
+  String get meridian => widget.meridian;
+
+  @override
+  void initState() {
+    super.initState();
+    _runTranslate();
+  }
+
+  void _runTranslate() {
+    final details = DiagnosticRules.meridianDetails[meridian];
+    if (details == null) return;
+    _ft.run(<String?>[
+      details['classicText'] as String?,
+      details['niNote'] as String?,
+      DiagnosticRules.meridianHealingTime[meridian],
+    ]);
+  }
+
+  String _t(String s) =>
+      currentDetailMode == DetailViewMode.original ? s : _ft.show(s);
 
   @override
   Widget build(BuildContext context) {
     final details = DiagnosticRules.meridianDetails[meridian];
     if (details == null) {
       return Scaffold(
-        appBar: AppBar(title: Text('$meridian病')),
-        body: const Center(child: StateView.empty(title: '暂无详细信息', fullScreen: false)),
+        appBar: AppBar(title: Text(term('$meridian病'))),
+        body: Center(child: StateView.empty(title: tr('暂无详细信息'), fullScreen: false)),
       );
     }
 
@@ -29,8 +61,9 @@ class MeridianDetailScreen extends StatelessWidget {
 
     return Scaffold(
       appBar: AppBar(
-        title: Text('$meridian病'),
+        title: Text(term('$meridian病')),
         actions: [
+          TranslateModeButton(onChanged: (_) => _runTranslate()),
           IconButton(
             icon: const Icon(Icons.refresh),
             onPressed: () {
@@ -39,7 +72,7 @@ class MeridianDetailScreen extends StatelessWidget {
                 MaterialPageRoute(builder: (_) => const ChatScreen()),
               );
             },
-            tooltip: '六经辨证',
+            tooltip: tr('六经辨证'),
           ),
         ],
       ),
@@ -48,6 +81,7 @@ class MeridianDetailScreen extends StatelessWidget {
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
+            FieldTranslationBanner(translator: _ft, onRetry: _runTranslate),
             // Header card
             Container(
               width: double.infinity,
@@ -69,7 +103,7 @@ class MeridianDetailScreen extends StatelessWidget {
                           crossAxisAlignment: CrossAxisAlignment.start,
                           children: [
                             Text(
-                              '$meridian病',
+                              term('$meridian病'),
                               style: TextStyle(
                                 fontSize: 20,
                                 fontWeight: FontWeight.bold,
@@ -77,7 +111,7 @@ class MeridianDetailScreen extends StatelessWidget {
                               ),
                             ),
                             Text(
-                              '${details['nature']} · ${details['organ']}',
+                              '${tr('${details['nature']}')} · ${tr('${details['organ']}')}',
                               style: TextStyle(
                                 fontSize: 14,
                                 color: context.colors.onSurfaceVariant,
@@ -97,7 +131,7 @@ class MeridianDetailScreen extends StatelessWidget {
                       borderRadius: BorderRadius.circular(8),
                     ),
                     child: Text(
-                      '核心脉证：${details['keyPulse']}',
+                      '${tr('核心脉证')}：${tr('${details['keyPulse']}')}',
                       style: TextStyle(
                         fontSize: 14,
                         fontWeight: FontWeight.w500,
@@ -111,14 +145,14 @@ class MeridianDetailScreen extends StatelessWidget {
             const SizedBox(height: 20),
 
             // Core symptoms
-            _SectionTitle(title: '核心症状', color: color),
+            _SectionTitle(title: tr('核心症状'), color: color),
             const SizedBox(height: 8),
             Wrap(
               spacing: 8,
               runSpacing: 6,
               children: (details['coreSymptoms'] as List<String>)
                   .map((s) => Chip(
-                        label: Text(s, style: const TextStyle(fontSize: 12)),
+                        label: Text(tr(s), style: const TextStyle(fontSize: 12)),
                         backgroundColor: context.colors.meridianContainer(meridian),
                         side: BorderSide(color: context.colors.outlineVariant),
                       ))
@@ -127,7 +161,7 @@ class MeridianDetailScreen extends StatelessWidget {
             const SizedBox(height: 20),
 
             // Healing time
-            _SectionTitle(title: '欲解时', color: color),
+            _SectionTitle(title: tr('欲解时'), color: color),
             const SizedBox(height: 8),
             Container(
               width: double.infinity,
@@ -142,7 +176,7 @@ class MeridianDetailScreen extends StatelessWidget {
                   const SizedBox(width: 8),
                   Expanded(
                     child: Text(
-                      healingTime,
+                      _t(healingTime),
                       style: const TextStyle(fontSize: 14),
                     ),
                   ),
@@ -152,13 +186,13 @@ class MeridianDetailScreen extends StatelessWidget {
             const SizedBox(height: 20),
 
             // Transmission
-            _SectionTitle(title: '传变规律', color: color),
+            _SectionTitle(title: tr('传变规律'), color: color),
             const SizedBox(height: 8),
             _TransmissionCard(meridian: meridian, details: details, color: color),
             const SizedBox(height: 20),
 
             // Classic text
-            _SectionTitle(title: '经典条文', color: color),
+            _SectionTitle(title: tr('经典条文'), color: color),
             const SizedBox(height: 8),
             Container(
               width: double.infinity,
@@ -168,7 +202,7 @@ class MeridianDetailScreen extends StatelessWidget {
                 borderRadius: BorderRadius.circular(8),
               ),
               child: Text(
-                details['classicText'],
+                _t(details['classicText'] as String),
                 style: TextStyle(
                   fontSize: 14,
                   height: 1.6,
@@ -179,7 +213,7 @@ class MeridianDetailScreen extends StatelessWidget {
             const SizedBox(height: 20),
 
             // Ni Hai Xia note
-            _SectionTitle(title: '倪海厦解读', color: color),
+            _SectionTitle(title: tr('倪海厦解读'), color: color),
             const SizedBox(height: 8),
             Container(
               width: double.infinity,
@@ -189,7 +223,7 @@ class MeridianDetailScreen extends StatelessWidget {
                 borderRadius: BorderRadius.circular(8),
               ),
               child: Text(
-                details['niNote'],
+                _t(details['niNote'] as String),
                 style: TextStyle(
                   fontSize: 14,
                   height: 1.6,
@@ -200,15 +234,15 @@ class MeridianDetailScreen extends StatelessWidget {
             const SizedBox(height: 20),
 
             // Formulas
-            _SectionTitle(title: '常用方剂 (${formulas.length})', color: color),
+            _SectionTitle(title: '${tr('常用方剂')} (${formulas.length})', color: color),
             const SizedBox(height: 8),
             if (formulas.isEmpty)
-              const StateView.empty(title: '暂无对应方剂', fullScreen: false)
+              StateView.empty(title: tr('暂无对应方剂'), fullScreen: false)
             else
               ...formulas.map((f) => Card(
                     margin: const EdgeInsets.symmetric(vertical: 4),
                     child: ListTile(
-                      title: Text(f.name,
+                      title: Text(term(f.name),
                           style: const TextStyle(fontWeight: FontWeight.bold)),
                       subtitle: Text(
                         f.indication.length > 50

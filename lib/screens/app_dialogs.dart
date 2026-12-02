@@ -7,6 +7,7 @@ import '../data/settings_repository.dart';
 import '../data/database_helper.dart';
 import '../data/llm_chat_repository.dart';
 import '../data/changelog_repository.dart';
+import '../i18n/i18n.dart';
 import '../services/update_service.dart';
 import '../services/native_files_stub.dart'
     if (dart.library.io) '../services/native_files_io.dart';
@@ -182,12 +183,12 @@ void confirmClearHistory(BuildContext context) {
   showDialog(
     context: context,
     builder: (context) => AlertDialog(
-      title: const Text('清除诊断历史'),
-      content: const Text('确定要删除所有诊断记录吗？此操作不可恢复。'),
+      title: Text(tr('清除诊断历史')),
+      content: Text(tr('确定要删除所有诊断记录吗？此操作不可恢复。')),
       actions: [
         TextButton(
           onPressed: () => Navigator.pop(context),
-          child: const Text('取消'),
+          child: Text(tr('取消')),
         ),
         FilledButton(
           onPressed: () async {
@@ -195,11 +196,11 @@ void confirmClearHistory(BuildContext context) {
             if (context.mounted) {
               Navigator.pop(context);
               ScaffoldMessenger.of(context).showSnackBar(
-                const SnackBar(content: Text('诊断历史已清除')),
+                SnackBar(content: Text(tr('诊断历史已清除'))),
               );
             }
           },
-          child: const Text('清除'),
+          child: Text(tr('清除')),
         ),
       ],
     ),
@@ -212,12 +213,12 @@ Future<void> exportBookmarks(BuildContext context) async {
 
   if (bookmarks.isEmpty) {
     ScaffoldMessenger.of(context).showSnackBar(
-      const SnackBar(content: Text('暂无收藏')),
+      SnackBar(content: Text(tr('暂无收藏'))),
     );
     return;
   }
 
-  String text = '【汉唐中医·收藏导出】\n\n';
+  String text = '【${tr('汉唐中医')}·${tr('收藏导出')}】\n\n';
   for (final b in bookmarks) {
     text += '━━━━━━━━━━━━━━\n';
     text += '${b.title}\n';
@@ -225,7 +226,7 @@ Future<void> exportBookmarks(BuildContext context) async {
     text += '${b.createdAt}\n\n';
     text += '${b.content}\n\n';
   }
-  text += '—— 来自「汉唐中医」App';
+  text += '—— ${tr('汉唐中医')} App';
 
   await Share.share(text);
 }
@@ -239,13 +240,13 @@ Future<void> clearAppCache(BuildContext context) async {
     if (context.mounted) {
       final sizeMB = (totalSize / 1024 / 1024).toStringAsFixed(1);
       ScaffoldMessenger.of(context).showSnackBar(
-        SnackBar(content: Text('已清理 ${sizeMB}MB 缓存')),
+        SnackBar(content: Text(trf('已清理 {0}MB 缓存', [sizeMB]))),
       );
     }
   } catch (e) {
     if (context.mounted) {
       ScaffoldMessenger.of(context).showSnackBar(
-        SnackBar(content: Text('清理缓存失败：$e')),
+        SnackBar(content: Text('${tr('清理缓存失败')}：$e')),
       );
     }
   }

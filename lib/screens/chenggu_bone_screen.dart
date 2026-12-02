@@ -4,6 +4,8 @@ import 'package:sxwnl_spa_dart/sxwnl_spa_dart.dart' show LunarDate, AstroDateTim
 import 'package:nihaisha_app/data/chenggu_data.dart';
 import 'package:nihaisha_app/data/settings_repository.dart';
 import 'package:nihaisha_app/services/bazi_service.dart' show computeBaZiPaipan;
+import '../i18n/i18n.dart';
+import '../widgets/translate_controls.dart';
 
 /// 袁天罡称骨算命。
 ///
@@ -30,6 +32,9 @@ class _ChengguBoneScreenState extends State<ChengguBoneScreen> {
 
   ChengguResult? _result;
   String? _error;
+  late final FieldTranslator _ft = FieldTranslator(() {
+    if (mounted) setState(() {});
+  });
 
   @override
   void initState() {
@@ -74,13 +79,24 @@ class _ChengguBoneScreenState extends State<ChengguBoneScreen> {
       final lunarMonth = lunar.month;
       final lunarDay = lunar.day;
       if (!mounted) return;
+      final res = ChengguData.compute(yearGz, lunarMonth, lunarDay, timeZhi);
       setState(() {
-        _result =
-            ChengguData.compute(yearGz, lunarMonth, lunarDay, timeZhi);
+        _result = res;
       });
+      _runTranslate();
     } catch (e) {
-      if (mounted) setState(() => _error = '计算失败：$e');
+      if (mounted) setState(() => _error = '${tr('计算失败')}：$e');
     }
+  }
+
+  void _runTranslate() {
+    final res = _result;
+    if (res == null) return;
+    _ft.run([
+      if (res.title.isNotEmpty) res.title,
+      res.poem,
+      if (res.detail.isNotEmpty) res.detail,
+    ]);
   }
 
   @override
@@ -88,18 +104,24 @@ class _ChengguBoneScreenState extends State<ChengguBoneScreen> {
     final cs = Theme.of(context).colorScheme;
     if (!_ready) {
       return Scaffold(
-        appBar: AppBar(title: const Text('袁天罡称骨算命')),
+        appBar: AppBar(title: Text(tr('袁天罡称骨算命'))),
         body: const Center(child: CircularProgressIndicator()),
       );
     }
     final shiChen = _shiChenNames[_shiChenIndexOfHour(_birthHour)];
     return Scaffold(
-      appBar: AppBar(title: const Text('袁天罡称骨算命')),
+      appBar: AppBar(
+        title: Text(tr('袁天罡称骨算命')),
+        actions: [
+          TranslateModeButton(onChanged: (_) => _runTranslate()),
+        ],
+      ),
       body: ListView(
         padding: const EdgeInsets.all(16),
         children: [
-          _disclaimer(ChengguData.disclaimer, cs),
+          _disclaimer(trTokens(ChengguData.disclaimer), cs),
           const SizedBox(height: 12),
+          FieldTranslationBanner(translator: _ft, onRetry: _runTranslate),
           Card(
             child: Padding(
               padding: const EdgeInsets.all(16),
@@ -117,15 +139,15 @@ class _ChengguBoneScreenState extends State<ChengguBoneScreen> {
                   const SizedBox(height: 8),
                   Row(
                     children: [
-                      Expanded(child: _intDropdown('时', _birthHour, 0, 23,
+                      Expanded(child: _intDropdown(tr('时'), _birthHour, 0, 23,
                           (v) => setState(() => _birthHour = v), (h) {
                         if (h == 23) {
-                          return _distinguishZiShi ? '23(晚子时)' : '23(子时)';
+                          return _distinguishZiShi ? '23 (${tr('晚子时')})' : '23 (${tr('子时')})';
                         }
                         return '$h';
                       })),
                       const SizedBox(width: 8),
-                      Expanded(child: _intDropdown('分', _birthMinute, 0, 59,
+                      Expanded(child: _intDropdown(tr('分'), _birthMinute, 0, 59,
                           (v) => setState(() => _birthMinute = v),
                           (m) => m.toString().padLeft(2, '0'))),
                     ],
@@ -135,7 +157,7 @@ class _ChengguBoneScreenState extends State<ChengguBoneScreen> {
                     spacing: 6,
                     crossAxisAlignment: WrapCrossAlignment.center,
                     children: [
-                      _chip('时辰', '$shiChen 时',
+                      _chip(tr('时辰'), termShort(shiChen),
                           Theme.of(context).colorScheme.primary),
                     ],
                   ),
@@ -143,9 +165,9 @@ class _ChengguBoneScreenState extends State<ChengguBoneScreen> {
                   SwitchListTile(
                     dense: true,
                     contentPadding: EdgeInsets.zero,
-                    title: const Text('真太阳时校准', style: TextStyle(fontSize: 12)),
-                    subtitle: const Text('按出生地经度校正平太阳时时差',
-                        style: TextStyle(fontSize: 10)),
+                    title: Text(tr('真太阳时校准'), style: const TextStyle(fontSize: 12)),
+                    subtitle: Text(tr('按出生地经度校正平太阳时时差'),
+                        style: const TextStyle(fontSize: 10)),
                     value: _useTrueSolarTime,
                     onChanged: (v) {
                       setState(() => _useTrueSolarTime = v);
@@ -156,8 +178,8 @@ class _ChengguBoneScreenState extends State<ChengguBoneScreen> {
                     dense: true,
                     contentPadding: EdgeInsets.zero,
                     title:
-                        const Text('区分早晚子时', style: TextStyle(fontSize: 12)),
-                    subtitle: const Text('默认关：子时归自然日', style: TextStyle(fontSize: 10)),
+                        Text(tr('区分早晚子时'), style: const TextStyle(fontSize: 12)),
+                    subtitle: Text(tr('默认关：子时归自然日'), style: const TextStyle(fontSize: 10)),
                     value: _distinguishZiShi,
                     onChanged: (v) {
                       setState(() => _distinguishZiShi = v);
@@ -170,7 +192,7 @@ class _ChengguBoneScreenState extends State<ChengguBoneScreen> {
                     child: FilledButton.icon(
                       onPressed: _compute,
                       icon: const Icon(Icons.auto_awesome),
-                      label: const Text('称骨测算'),
+                      label: Text(tr('称骨测算')),
                     ),
                   ),
                 ],
@@ -191,7 +213,7 @@ class _ChengguBoneScreenState extends State<ChengguBoneScreen> {
                 child: Column(
                   children: [
                     Text(
-                      '${_result!.liang}两${_result!.qian}钱',
+                      trf('{0}两{1}钱', [_result!.liang, _result!.qian]),
                       style: TextStyle(
                         fontSize: 32,
                         fontWeight: FontWeight.bold,
@@ -201,7 +223,8 @@ class _ChengguBoneScreenState extends State<ChengguBoneScreen> {
                     const SizedBox(height: 8),
                     if (_result!.title.isNotEmpty)
                       Text(
-                        _result!.title,
+                        _ft.show(_result!.title),
+                        textAlign: TextAlign.center,
                         style: TextStyle(
                           fontSize: 16,
                           fontWeight: FontWeight.w600,
@@ -210,7 +233,7 @@ class _ChengguBoneScreenState extends State<ChengguBoneScreen> {
                       ),
                     if (_result!.title.isNotEmpty) const SizedBox(height: 12),
                     Text(
-                      _result!.poem,
+                      _ft.show(_result!.poem),
                       textAlign: TextAlign.center,
                       style: TextStyle(
                         fontSize: 14,
@@ -221,7 +244,7 @@ class _ChengguBoneScreenState extends State<ChengguBoneScreen> {
                     if (_result!.detail.isNotEmpty) ...[
                       const SizedBox(height: 12),
                       Text(
-                        _result!.detail,
+                        _ft.show(_result!.detail),
                         textAlign: TextAlign.center,
                         style: TextStyle(
                           fontSize: 12,

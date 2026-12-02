@@ -6,6 +6,8 @@ import '../data/database_helper.dart';
 import '../data/medical_case_data.dart';
 import '../widgets/formula_rich_text.dart';
 import '../widgets/acupoint_rich_text.dart';
+import '../widgets/translate_controls.dart';
+import '../i18n/i18n.dart';
 import 'formula_detail_screen.dart';
 import 'herb_detail_screen.dart';
 import 'acupoint_detail_screen.dart';
@@ -24,9 +26,10 @@ class MedicalCaseDetailScreen extends StatefulWidget {
 
 class _MedicalCaseDetailScreenState extends State<MedicalCaseDetailScreen> {
   bool _isBookmarked = false;
+  late final FieldTranslator _ft = FieldTranslator(() {
+    if (mounted) setState(() {});
+  });
 
-  /// 相关医案：首帧后异步计算，避免详情首屏因全量扫描方剂索引而卡顿；
-  /// 列表页已后台预热缓存，此处通常在微任务内即完成，无可见延迟。
   List<MedicalCase> _related = const [];
   bool _relatedReady = false;
 
@@ -38,7 +41,26 @@ class _MedicalCaseDetailScreenState extends State<MedicalCaseDetailScreen> {
     _recordRecent();
     _checkBookmark();
     _loadRelated();
+    _runTranslate();
   }
+
+  void _runTranslate() {
+    _ft.run(<String?>[
+      c.patient,
+      c.diagnosis,
+      c.mechanism,
+      c.western,
+      c.formula,
+      c.acupuncture,
+      c.method,
+      c.result,
+      c.advice,
+      c.view,
+    ]);
+  }
+
+  String _t(String s) =>
+      currentDetailMode == DetailViewMode.original ? s : _ft.show(s);
 
   Future<void> _loadRelated() async {
     final list = findRelatedCases(c, widget.allCases ?? const [], max: 6);
@@ -107,9 +129,13 @@ class _MedicalCaseDetailScreenState extends State<MedicalCaseDetailScreen> {
       ('倪师观点', c.view),
     ];
 
-    final children = <Widget>[];
-    for (final (label, value) in rows) {
-      if (value.isEmpty) continue;
+    final children = <Widget>[
+      if (currentDetailMode != DetailViewMode.original)
+        FieldTranslationBanner(translator: _ft, onRetry: _runTranslate),
+    ];
+    for (final (label, rawValue) in rows) {
+      if (rawValue.isEmpty) continue;
+      final value = label == '日期' ? rawValue : _t(rawValue);
       children.add(
         Padding(
           padding: const EdgeInsets.symmetric(vertical: 10),
@@ -117,7 +143,7 @@ class _MedicalCaseDetailScreenState extends State<MedicalCaseDetailScreen> {
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
               Text(
-                label,
+                tr(label),
                 style: TextStyle(
                   fontSize: 12,
                   fontWeight: FontWeight.bold,
@@ -203,7 +229,7 @@ class _MedicalCaseDetailScreenState extends State<MedicalCaseDetailScreen> {
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
               Text(
-                '相关医案',
+                tr('相关医案'),
                 style: TextStyle(
                   fontSize: 13,
                   fontWeight: FontWeight.bold,
@@ -229,21 +255,22 @@ class _MedicalCaseDetailScreenState extends State<MedicalCaseDetailScreen> {
 
     return Scaffold(
       appBar: AppBar(
-        title: Text('#${c.seq}  ${c.displayName}'),
+        title: Text('#${c.seq}  ${term(c.displayName)}'),
         actions: [
+          TranslateModeButton(onChanged: (_) => _runTranslate()),
           IconButton(
             icon: Icon(_isBookmarked ? Icons.bookmark : Icons.bookmark_border),
-            tooltip: _isBookmarked ? '取消收藏' : '收藏医案',
+            tooltip: tr(_isBookmarked ? '取消收藏' : '收藏医案'),
             onPressed: _toggleBookmark,
           ),
           IconButton(
             icon: const Icon(Icons.copy),
-            tooltip: '复制医案文本',
+            tooltip: tr('复制医案文本'),
             onPressed: _copyText,
           ),
           IconButton(
             icon: const Icon(Icons.share),
-            tooltip: '分享医案',
+            tooltip: tr('分享医案'),
             onPressed: _shareText,
           ),
         ],

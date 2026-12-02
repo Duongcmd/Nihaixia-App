@@ -3,6 +3,7 @@ import 'package:flutter/material.dart';
 import '../data/database_helper.dart';
 import '../models/bookmark.dart';
 import '../data/dream_data.dart';
+import '../i18n/i18n.dart';
 
 /// 周公解梦 —— 《周公解梦大全》结构化数据集民俗占梦查询。
 ///
@@ -59,13 +60,13 @@ class _DreamScreenState extends State<DreamScreen> {
           children: [
             TextField(
               controller: titleC,
-              decoration: const InputDecoration(labelText: '梦的关键词 / 标题'),
+              decoration: InputDecoration(labelText: tr('梦的关键词 / 标题')),
             ),
             const SizedBox(height: 8),
             TextField(
               controller: bodyC,
               maxLines: 4,
-              decoration: const InputDecoration(labelText: '梦境描述（可选）'),
+              decoration: InputDecoration(labelText: tr('梦境描述（可选）')),
             ),
             const SizedBox(height: 12),
             FilledButton(
@@ -80,7 +81,7 @@ class _DreamScreenState extends State<DreamScreen> {
                 ));
                 if (ctx.mounted) Navigator.pop(ctx);
               },
-              child: const Text('保存'),
+              child: Text(tr('保存')),
             ),
           ],
         ),
@@ -94,15 +95,23 @@ class _DreamScreenState extends State<DreamScreen> {
   @override
   Widget build(BuildContext context) {
     final cs = Theme.of(context).colorScheme;
-    final results = searchDreams(_query, _category);
+    final results = _query.trim().isEmpty
+        ? searchDreams('', _category)
+        : kDreamEntries.where((e) {
+            if (_category != null && e.category != _category) return false;
+            return I18n.matchesVi(e.keyword, _query) ||
+                I18n.matchesVi(e.dream, _query) ||
+                I18n.matchesVi(e.interpretation, _query) ||
+                I18n.matchesVi(trTokens(e.keyword), _query);
+          }).toList();
 
     return Scaffold(
       appBar: AppBar(
-        title: const Text('周公解梦'),
+        title: Text(tr('周公解梦')),
         actions: [
           IconButton(
             icon: const Icon(Icons.edit_note),
-            tooltip: '记梦',
+            tooltip: tr('记梦'),
             onPressed: () => _showRecordDream(context),
           ),
         ],
@@ -116,14 +125,15 @@ class _DreamScreenState extends State<DreamScreen> {
             child: results.isEmpty
                 ? Center(
                     child: Text(
-                      '未找到相关梦境',
+                      tr('未找到相关梦境'),
                       style:
                           TextStyle(fontSize: 14, color: cs.onSurfaceVariant),
                     ),
                   )
-                : ListView(
+                : ListView.builder(
                     padding: const EdgeInsets.fromLTRB(16, 8, 16, 16),
-                    children: results.map(_buildDreamCard).toList(),
+                    itemCount: results.length,
+                    itemBuilder: (_, i) => _buildDreamCard(results[i]),
                   ),
           ),
         ],
@@ -142,7 +152,7 @@ class _DreamScreenState extends State<DreamScreen> {
           const SizedBox(width: 8),
           Expanded(
             child: Text(
-              kDreamDisclaimer,
+              trTokens(kDreamDisclaimer),
               style: TextStyle(fontSize: 12, color: cs.onTertiaryContainer),
             ),
           ),
@@ -158,7 +168,7 @@ class _DreamScreenState extends State<DreamScreen> {
         controller: _queryController,
         onChanged: (v) => setState(() => _query = v),
         decoration: InputDecoration(
-          hintText: '搜关键词/梦境/解读，如 太阳、竹子、医院',
+          hintText: tr('搜关键词/梦境/解读，如 太阳、竹子、医院'),
           prefixIcon: const Icon(Icons.search, size: 20),
           suffixIcon: _query.isNotEmpty
               ? IconButton(
@@ -199,7 +209,7 @@ class _DreamScreenState extends State<DreamScreen> {
     return Padding(
       padding: const EdgeInsets.only(right: 8),
       child: FilterChip(
-        label: Text(label),
+        label: Text(termShort(label)),
         selected: selected,
         onSelected: (_) =>
             setState(() => _category = (selected ? null : label == '全部' ? null : label)),
@@ -228,7 +238,7 @@ class _DreamScreenState extends State<DreamScreen> {
               children: [
                 Expanded(
                   child: Text(
-                    e.keyword,
+                    trTokens(e.keyword),
                     style: const TextStyle(
                       fontSize: 16,
                       fontWeight: FontWeight.bold,
@@ -237,7 +247,7 @@ class _DreamScreenState extends State<DreamScreen> {
                 ),
                 Chip(
                   label: Text(
-                    e.auspicious,
+                    termShort(e.auspicious),
                     style: TextStyle(
                       fontSize: 12,
                       fontWeight: FontWeight.w600,
@@ -252,15 +262,15 @@ class _DreamScreenState extends State<DreamScreen> {
               ],
             ),
             const SizedBox(height: 6),
-            Text(e.dream, style: const TextStyle(fontSize: 14)),
+            Text(trTokens(e.dream), style: const TextStyle(fontSize: 14)),
             const SizedBox(height: 6),
             Text(
-              e.interpretation,
+              trTokens(e.interpretation),
               style: TextStyle(fontSize: 15, color: cs.onSurfaceVariant),
             ),
             const SizedBox(height: 8),
             Text(
-              '出处：${e.source}',
+              '${tr('出处')}：${trTokens(e.source)}',
               style: TextStyle(fontSize: 12, color: cs.onSurfaceVariant),
             ),
           ],

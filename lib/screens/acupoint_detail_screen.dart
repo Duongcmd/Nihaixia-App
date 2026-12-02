@@ -9,6 +9,8 @@ import '../data/guji_data.dart';
 import '../data/zhenjiu_lecture_index.dart';
 import '../models/acupuncture.dart';
 import '../theme/app_colors.dart';
+import '../widgets/translate_controls.dart';
+import '../i18n/i18n.dart';
 import 'guji_library_screen.dart';
 import 'markdown_doc_screen.dart';
 
@@ -38,6 +40,31 @@ class _AcupointDetailScreenState extends State<AcupointDetailScreen> {
   /// ponytail: 只在进页/换穴时算一次；401 条规模不值得做索引缓存。
   late List<AcupointDetail> _siblings = _buildSiblings();
   late int _index = _indexOf(widget.acupoint.name);
+  late final FieldTranslator _ft = FieldTranslator(() {
+    if (mounted) setState(() {});
+  });
+
+  @override
+  void initState() {
+    super.initState();
+    _runTranslate();
+  }
+
+  void _runTranslate() {
+    final a = acupoint;
+    _ft.run(<String?>[
+      a.attribute,
+      a.description,
+      a.location,
+      a.needling,
+      a.moxibustion,
+      a.contraindication,
+      a.clinicalNotes,
+    ]);
+  }
+
+  String _t(String s) =>
+      currentDetailMode == DetailViewMode.original ? s : _ft.show(s);
 
   int _indexOf(String name) {
     final i = _siblings.indexWhere((a) => a.name == name);
@@ -47,11 +74,10 @@ class _AcupointDetailScreenState extends State<AcupointDetailScreen> {
   @override
   void didUpdateWidget(AcupointDetailScreen old) {
     super.didUpdateWidget(old);
-    // 同一位置换 acupoint（测试连续 pump、或将来原地替换）时 State 会被复用，
-    // 必须重算，否则仍显示上一个穴的标题与正文。
     if (old.acupoint.name != widget.acupoint.name) {
       _siblings = _buildSiblings();
       _index = _indexOf(widget.acupoint.name);
+      _runTranslate();
     }
   }
 
@@ -76,6 +102,7 @@ class _AcupointDetailScreenState extends State<AcupointDetailScreen> {
     final next = _index + delta;
     if (next < 0 || next >= _siblings.length) return;
     setState(() => _index = next);
+    _runTranslate();
   }
 
   @override
@@ -92,15 +119,16 @@ class _AcupointDetailScreenState extends State<AcupointDetailScreen> {
 
     return Scaffold(
       appBar: AppBar(
-        title: Text(acupoint.name),
+        title: Text(term(acupoint.name)),
         actions: [
+          TranslateModeButton(onChanged: (_) => _runTranslate()),
           _AcupointBookmarkButton(key: ValueKey(acupoint.name), acupoint: acupoint),
           if (acupoint.meridian.isNotEmpty)
             Padding(
               padding: const EdgeInsets.only(right: 16),
               child: Center(
                 child: Chip(
-                  label: Text(acupoint.meridian),
+                  label: Text(term(acupoint.meridian)),
                   backgroundColor: colorScheme.primaryContainer,
                   labelStyle: TextStyle(color: colorScheme.onPrimaryContainer),
                   visualDensity: VisualDensity.compact,
@@ -110,30 +138,26 @@ class _AcupointDetailScreenState extends State<AcupointDetailScreen> {
         ],
       ),
       body: GestureDetector(
-        // ponytail: 与黄历切换日期同一手法——只认横向拖拽结束，
-        // 纵向滚动仍归 ListView，互不抢手势。
         onHorizontalDragEnd: (d) {
           final v = d.primaryVelocity ?? 0;
           if (v > 200) _swipe(-1); // 右滑 → 上一穴
           if (v < -200) _swipe(1); // 左滑 → 下一穴
         },
         child: ListView(
-        // 换穴后回顶部：key 变化令 ListView 重建，滚动位置归零
         key: ValueKey(acupoint.name),
         padding: const EdgeInsets.all(16),
         children: [
+          FieldTranslationBanner(translator: _ft, onRetry: _runTranslate),
           // 同经络序位提示（本经络只有一穴时不显示）
           if (_siblings.length > 1)
             Padding(
               padding: const EdgeInsets.only(bottom: 8),
               child: Text(
-                '第 ${_index + 1}/${_siblings.length} 穴 · 左右滑动切换同经络穴位',
+                trf('第 {0}/{1} 穴 · 左右滑动切换同经络穴位',
+                    [_index + 1, _siblings.length]),
                 style: TextStyle(fontSize: 12, color: colorScheme.onSurfaceVariant),
               ),
             ),
-          // 属性标签：attribute 最长 54 字（内关/飞扬），Chip 内 Text 不换行、
-          // 窄屏会被裁掉大半；改用可换行容器。
-          // ponytail: 纯 Container + Text，不引新组件、不加样式参数。
           if (acupoint.attribute.isNotEmpty)
             Padding(
               padding: const EdgeInsets.only(bottom: 12),
@@ -144,13 +168,13 @@ class _AcupointDetailScreenState extends State<AcupointDetailScreen> {
                   color: context.colors.infoContainer,
                   borderRadius: BorderRadius.circular(8),
                 ),
-                child: Text(acupoint.attribute),
+                child: Text(_t(acupoint.attribute)),
               ),
             ),
 
           // 简介
           if (acupoint.description.isNotEmpty)
-            _buildSection(context, '简介', acupoint.description, colorScheme, context.colors),
+            _buildSection(context, tr('简介'), _t(acupoint.description), colorScheme, context.colors),
 
           // 讲义讲解：针灸讲稿中提及本穴的篇目（索引无命中则不显示）
           _buildLectureEntry(colorScheme),
@@ -160,24 +184,24 @@ class _AcupointDetailScreenState extends State<AcupointDetailScreen> {
 
           // 位置
           if (acupoint.location.isNotEmpty)
-            _buildSection(context, '位置', acupoint.location, colorScheme, context.colors),
+            _buildSection(context, tr('位置'), _t(acupoint.location), colorScheme, context.colors),
 
           // 针刺
           if (acupoint.needling.isNotEmpty)
-            _buildSection(context, '针刺', acupoint.needling, colorScheme, context.colors),
+            _buildSection(context, tr('针刺'), _t(acupoint.needling), colorScheme, context.colors),
 
           // 灸法
           if (acupoint.moxibustion.isNotEmpty)
-            _buildSection(context, '灸法', acupoint.moxibustion, colorScheme, context.colors),
+            _buildSection(context, tr('灸法'), _t(acupoint.moxibustion), colorScheme, context.colors),
 
           // 禁忌
           if (acupoint.contraindication.isNotEmpty)
-            _buildSection(context, '禁忌', acupoint.contraindication, colorScheme, context.colors,
+            _buildSection(context, tr('禁忌'), _t(acupoint.contraindication), colorScheme, context.colors,
                 isWarning: true),
 
           // 倪海厦临床心悟
           if (acupoint.clinicalNotes.isNotEmpty)
-            _buildSection(context, '倪海厦临床心悟', acupoint.clinicalNotes, colorScheme, context.colors,
+            _buildSection(context, tr('倪海厦临床心悟'), _t(acupoint.clinicalNotes), colorScheme, context.colors,
                 isHighlight: true),
 
           // 关联穴位处方（反向：哪些处方用到此穴）
@@ -200,9 +224,9 @@ class _AcupointDetailScreenState extends State<AcupointDetailScreen> {
       margin: const EdgeInsets.only(bottom: 12),
       child: ListTile(
         leading: Icon(Icons.auto_stories_outlined, color: colorScheme.primary),
-        title: const Text('古籍原文', style: TextStyle(fontSize: 15)),
-        subtitle: const Text('《针灸大成》《灵枢》中提及本穴的章节',
-            style: TextStyle(fontSize: 12)),
+        title: Text(tr('古籍原文'), style: const TextStyle(fontSize: 15)),
+        subtitle: Text(tr('《针灸大成》《灵枢》中提及本穴的章节'),
+            style: const TextStyle(fontSize: 12)),
         trailing: const Icon(Icons.chevron_right),
         onTap: () => _showGujiSheet(context),
       ),
@@ -288,9 +312,9 @@ class _AcupointDetailScreenState extends State<AcupointDetailScreen> {
           margin: const EdgeInsets.only(bottom: 12),
           child: ListTile(
             leading: Icon(Icons.menu_book_outlined, color: colorScheme.primary),
-            title: const Text('讲义讲解', style: TextStyle(fontSize: 15)),
+            title: Text(tr('讲义讲解'), style: const TextStyle(fontSize: 15)),
             subtitle: Text(
-              '倪师针灸讲稿中 ${hits.length} 篇提及本穴',
+              trf('倪师针灸讲稿中 {0} 篇提及本穴', [hits.length]),
               style: const TextStyle(fontSize: 12),
             ),
             trailing: const Icon(Icons.chevron_right),
@@ -428,7 +452,7 @@ class _AcupointDetailScreenState extends State<AcupointDetailScreen> {
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
           Text(
-            '关联穴位处方',
+            tr('关联穴位处方'),
             style: TextStyle(
               fontSize: 16,
               fontWeight: FontWeight.bold,
@@ -437,7 +461,7 @@ class _AcupointDetailScreenState extends State<AcupointDetailScreen> {
           ),
           const SizedBox(height: 4),
           Text(
-            '以下穴位处方包含本穴',
+            tr('以下穴位处方包含本穴'),
             style: TextStyle(fontSize: 12, color: context.colors.onSurfaceVariant),
           ),
           const SizedBox(height: 8),
@@ -506,7 +530,7 @@ class _AcupointDetailScreenState extends State<AcupointDetailScreen> {
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
           Text(
-            '关联透针透穴',
+            tr('关联透针透穴'),
             style: TextStyle(
               fontSize: 16,
               fontWeight: FontWeight.bold,
@@ -584,7 +608,7 @@ class _AcupointDetailScreenState extends State<AcupointDetailScreen> {
               );
             },
       child: Chip(
-        label: Text(name, style: const TextStyle(fontSize: 12)),
+        label: Text(term(name), style: const TextStyle(fontSize: 12)),
         backgroundColor: isSelf
             ? context.colors.warningContainer
             : context.colors.infoContainer,

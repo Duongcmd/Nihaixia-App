@@ -11,6 +11,7 @@ import 'package:nihaisha_app/data/guansha_data.dart'
     show GuanshaEntry, searchGuansha;
 import 'package:nihaisha_app/engine/guansha_engine.dart'
     show GuanshaHit, matchGuansha, describeRule;
+import '../i18n/i18n.dart';
 
 /// 小儿关煞 —— 生辰测算 + 百科浏览。
 ///
@@ -117,7 +118,7 @@ class _GuanshaScreenState extends State<GuanshaScreen>
         _hits = matchGuansha(p, _isMale);
       });
     } catch (e) {
-      if (mounted) setState(() => _error = '计算失败：$e');
+      if (mounted) setState(() => _error = '${tr('计算失败')}：$e');
     }
   }
 
@@ -137,12 +138,12 @@ class _GuanshaScreenState extends State<GuanshaScreen>
     final cs = Theme.of(context).colorScheme;
     return Scaffold(
       appBar: AppBar(
-        title: const Text('小儿关煞'),
+        title: Text(tr('小儿关煞')),
         bottom: TabBar(
           controller: _tabController,
-          tabs: const [
-            Tab(text: '测算'),
-            Tab(text: '百科'),
+          tabs: [
+            Tab(text: tr('测算')),
+            Tab(text: tr('百科')),
           ],
         ),
       ),
@@ -174,7 +175,7 @@ class _GuanshaScreenState extends State<GuanshaScreen>
           const SizedBox(width: 8),
           Expanded(
             child: Text(
-              '小儿关煞为传统民俗说法，仅供文化参考，非医学或命理定论；儿童健康请务必咨询正规医疗机构。',
+              tr('小儿关煞为传统民俗说法，仅供文化参考，非医学或命理定论；儿童健康请务必咨询正规医疗机构。'),
               style: TextStyle(fontSize: 12, color: cs.onTertiaryContainer),
             ),
           ),
@@ -194,9 +195,8 @@ class _GuanshaScreenState extends State<GuanshaScreen>
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
-                const Text('儿童生辰',
-                    style:
-                        TextStyle(fontSize: 16, fontWeight: FontWeight.bold)),
+                Text(tr('儿童生辰'),
+                    style: const TextStyle(fontSize: 16, fontWeight: FontWeight.bold)),
                 const SizedBox(height: 12),
                 Row(
                   children: [
@@ -216,8 +216,8 @@ class _GuanshaScreenState extends State<GuanshaScreen>
                   children: [
                     Expanded(
                       child: InputDecorator(
-                        decoration: const InputDecoration(
-                          labelText: '时',
+                        decoration: InputDecoration(
+                          labelText: tr('时'),
                           isDense: true,
                         ),
                         child: DropdownButton<int>(
@@ -231,8 +231,8 @@ class _GuanshaScreenState extends State<GuanshaScreen>
                                 child: Text(
                                   h == 23
                                       ? (_distinguishZiShi
-                                          ? '23(晚子时)'
-                                          : '23(子时)')
+                                          ? '23 (${tr('晚子时')})'
+                                          : '23 (${tr('子时')})')
                                       : '$h',
                                 ),
                               ),
@@ -245,8 +245,8 @@ class _GuanshaScreenState extends State<GuanshaScreen>
                     const SizedBox(width: 8),
                     Expanded(
                       child: InputDecorator(
-                        decoration: const InputDecoration(
-                          labelText: '分',
+                        decoration: InputDecoration(
+                          labelText: tr('分'),
                           isDense: true,
                         ),
                         child: DropdownButton<int>(
@@ -273,8 +273,8 @@ class _GuanshaScreenState extends State<GuanshaScreen>
                   crossAxisAlignment: WrapCrossAlignment.center,
                   children: [
                     _chip(
-                      '时辰',
-                      '${_shiChen[_shiChenIndexOfHour(_birthHour)].$1} '
+                      tr('时辰'),
+                      '${termShort(_shiChen[_shiChenIndexOfHour(_birthHour)].$1)} '
                       '(${_shiChen[_shiChenIndexOfHour(_birthHour)].$3})',
                       cs.primary,
                     ),
@@ -282,9 +282,9 @@ class _GuanshaScreenState extends State<GuanshaScreen>
                 ),
                 const SizedBox(height: 12),
                 SegmentedButton<bool>(
-                  segments: const [
-                    ButtonSegment(value: true, label: Text('男')),
-                    ButtonSegment(value: false, label: Text('女')),
+                  segments: [
+                    ButtonSegment(value: true, label: Text(tr('男'))),
+                    ButtonSegment(value: false, label: Text(tr('女'))),
                   ],
                   selected: {_isMale},
                   onSelectionChanged: (s) =>
@@ -295,12 +295,12 @@ class _GuanshaScreenState extends State<GuanshaScreen>
                 SwitchListTile(
                   dense: true,
                   contentPadding: EdgeInsets.zero,
-                  title: const Text(
-                    '真太阳时校准',
-                    style: TextStyle(fontSize: 12),
+                  title: Text(
+                    tr('真太阳时校准'),
+                    style: const TextStyle(fontSize: 12),
                   ),
                   subtitle: Text(
-                    '按出生地经度校正平太阳时时差，专业排盘默认开启',
+                    tr('按出生地经度校正平太阳时时差，专业排盘默认开启'),
                     style: TextStyle(fontSize: 10, color: cs.onSurfaceVariant),
                   ),
                   value: _useTrueSolarTime,
@@ -313,13 +313,13 @@ class _GuanshaScreenState extends State<GuanshaScreen>
                 SwitchListTile(
                   dense: true,
                   contentPadding: EdgeInsets.zero,
-                  title: const Text(
-                    '区分早晚子时',
-                    style: TextStyle(fontSize: 12),
+                  title: Text(
+                    tr('区分早晚子时'),
+                    style: const TextStyle(fontSize: 12),
                   ),
                   subtitle: Text(
-                    '默认关闭：子时归自然日（日柱当天）。开启后 23:00-24:00 为晚子时'
-                    '（日柱当天、时柱次日子时），00:00-01:00 为早子时（属当日子时、日柱当天）。',
+                    tr('默认关闭：子时归自然日（日柱当天）。开启后 23:00-24:00 为晚子时'
+                        '（日柱当天、时柱次日子时），00:00-01:00 为早子时（属当日子时、日柱当天）。'),
                     style: TextStyle(fontSize: 10, color: cs.onSurfaceVariant),
                   ),
                   value: _distinguishZiShi,
@@ -349,7 +349,7 @@ class _GuanshaScreenState extends State<GuanshaScreen>
                   child: FilledButton.icon(
                     onPressed: _compute,
                     icon: const Icon(Icons.auto_awesome),
-                    label: const Text('测算关煞'),
+                    label: Text(tr('测算关煞')),
                   ),
                 ),
               ],
@@ -383,17 +383,17 @@ class _GuanshaScreenState extends State<GuanshaScreen>
         child: Column(
           children: [
             Text(
-              '出生农历：${p.lunarText}',
+              '${tr('出生农历')}：${trTokens(p.lunarText)}',
               style: TextStyle(fontSize: 12, color: cs.onSurfaceVariant),
             ),
             const SizedBox(height: 8),
             Row(
               mainAxisAlignment: MainAxisAlignment.spaceAround,
               children: [
-                _pillar(cs, '年', pillars[0]),
-                _pillar(cs, '月', pillars[1]),
-                _pillar(cs, '日', pillars[2]),
-                _pillar(cs, '时', pillars[3]),
+                _pillar(cs, tr('年'), termShort(pillars[0])),
+                _pillar(cs, tr('月'), termShort(pillars[1])),
+                _pillar(cs, tr('日'), termShort(pillars[2])),
+                _pillar(cs, tr('时'), termShort(pillars[3])),
               ],
             ),
           ],
@@ -408,7 +408,7 @@ class _GuanshaScreenState extends State<GuanshaScreen>
         Text(label,
             style: TextStyle(fontSize: 12, color: cs.onSurfaceVariant)),
         const SizedBox(height: 4),
-        Text(gz, style: const TextStyle(fontSize: 18, fontWeight: FontWeight.bold)),
+        Text(gz, style: const TextStyle(fontSize: 16, fontWeight: FontWeight.bold)),
       ],
     );
   }
@@ -423,9 +423,9 @@ class _GuanshaScreenState extends State<GuanshaScreen>
             children: [
               Icon(Icons.check_circle_outline, size: 40, color: cs.primary),
               const SizedBox(height: 8),
-              const Text('未犯所列关煞', style: TextStyle(fontSize: 15)),
+              Text(tr('未犯所列关煞'), style: const TextStyle(fontSize: 15)),
               const SizedBox(height: 4),
-              Text('（仅依本库收录的 36 关 + 18 扩展煞判定，仅供参考）',
+              Text(tr('（仅依本库收录的 36 关 + 18 扩展煞判定，仅供参考）'),
                   style: TextStyle(fontSize: 12, color: cs.onSurfaceVariant)),
             ],
           ),
@@ -437,7 +437,7 @@ class _GuanshaScreenState extends State<GuanshaScreen>
       children: [
         Padding(
           padding: const EdgeInsets.symmetric(vertical: 4),
-          child: Text('判定的关煞（按严重程度排序）',
+          child: Text(tr('判定的关煞（按严重程度排序）'),
               style: TextStyle(fontSize: 14, fontWeight: FontWeight.bold, color: cs.onSurfaceVariant)),
         ),
         ..._hits!.map((h) => _buildHitCard(cs, h)),
@@ -461,12 +461,12 @@ class _GuanshaScreenState extends State<GuanshaScreen>
               Row(
                 children: [
                   Expanded(
-                    child: Text(e.name,
+                    child: Text(term(e.name),
                         style: const TextStyle(
                             fontSize: 16, fontWeight: FontWeight.bold)),
                   ),
                   Chip(
-                    label: Text(e.severity,
+                    label: Text(termShort(e.severity),
                         style: TextStyle(fontSize: 12, fontWeight: FontWeight.w600, color: accent)),
                     backgroundColor: accent.withValues(alpha: 0.18),
                     materialTapTargetSize: MaterialTapTargetSize.shrinkWrap,
@@ -476,18 +476,18 @@ class _GuanshaScreenState extends State<GuanshaScreen>
                 ],
               ),
               const SizedBox(height: 8),
-              Text('原因：${h.reason}', style: const TextStyle(fontSize: 13)),
+              Text('${tr('原因')}：${trTokens(h.reason)}', style: const TextStyle(fontSize: 13)),
               const SizedBox(height: 6),
               if (e.fanZheJi.isNotEmpty) ...[
-                Text('犯者忌：${e.fanZheJi.join('；')}',
+                Text('${tr('犯者忌')}：${e.fanZheJi.map((s) => trTokens(s)).join('；')}',
                     style: TextStyle(fontSize: 13, color: cs.onSurfaceVariant)),
                 const SizedBox(height: 4),
               ],
               if (e.huaJie.isNotEmpty)
-                Text('化解：${e.huaJie.join('；')}',
+                Text('${tr('化解')}：${e.huaJie.map((s) => trTokens(s)).join('；')}',
                     style: TextStyle(fontSize: 13, color: cs.onSurfaceVariant)),
               const SizedBox(height: 4),
-              Text('点击查看完整条目',
+              Text(tr('点击查看完整条目'),
                   style: TextStyle(fontSize: 11, color: cs.primary)),
             ],
           ),
@@ -497,7 +497,13 @@ class _GuanshaScreenState extends State<GuanshaScreen>
   }
 
   Widget _buildWikiTab(ColorScheme cs) {
-    final results = searchGuansha(_query, _category);
+    final results = _query.trim().isEmpty
+        ? searchGuansha('', _category)
+        : searchGuansha('', _category).where((e) =>
+            I18n.matchesVi(e.name, _query) ||
+            I18n.matchesVi(e.jue, _query) ||
+            e.aliases.any((a) => I18n.matchesVi(a, _query)) ||
+            I18n.matchesVi(trTokens(e.name), _query)).toList();
     final categories = _allCategories();
     return Column(
       children: [
@@ -506,13 +512,14 @@ class _GuanshaScreenState extends State<GuanshaScreen>
         Expanded(
           child: results.isEmpty
               ? Center(
-                  child: Text('未找到相关条目',
+                  child: Text(tr('未找到相关条目'),
                       style:
                           TextStyle(fontSize: 14, color: cs.onSurfaceVariant)),
                 )
-              : ListView(
+              : ListView.builder(
                   padding: const EdgeInsets.fromLTRB(16, 8, 16, 16),
-                  children: results.map((e) => _buildWikiCard(cs, e)).toList(),
+                  itemCount: results.length,
+                  itemBuilder: (_, i) => _buildWikiCard(cs, results[i]),
                 ),
         ),
       ],
@@ -534,7 +541,7 @@ class _GuanshaScreenState extends State<GuanshaScreen>
         controller: _queryController,
         onChanged: (v) => setState(() => _query = v),
         decoration: InputDecoration(
-          hintText: '搜名称/别名/口诀，如 将军箭、童女关',
+          hintText: tr('搜名称/别名/口诀，如 将军箭、童女关'),
           prefixIcon: const Icon(Icons.search, size: 20),
           suffixIcon: _query.isNotEmpty
               ? IconButton(
@@ -575,7 +582,7 @@ class _GuanshaScreenState extends State<GuanshaScreen>
     return Padding(
       padding: const EdgeInsets.only(right: 8),
       child: FilterChip(
-        label: Text(label),
+        label: Text(termShort(label)),
         selected: selected,
         onSelected: (_) => setState(
             () => _category = (selected ? null : (label == '全部' ? null : label))),
@@ -604,23 +611,23 @@ class _GuanshaScreenState extends State<GuanshaScreen>
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
-                    Text(e.name,
+                    Text(term(e.name),
                         style: const TextStyle(
                             fontSize: 15, fontWeight: FontWeight.bold)),
                     const SizedBox(height: 4),
-                    Text(e.category,
+                    Text(termShort(e.category),
                         style: TextStyle(fontSize: 12, color: cs.onSurfaceVariant)),
                     if (e.isExt)
                       Padding(
                         padding: const EdgeInsets.only(top: 2),
-                        child: Text('扩展煞',
+                        child: Text(tr('扩展煞'),
                             style: TextStyle(fontSize: 11, color: cs.primary)),
                       ),
                   ],
                 ),
               ),
               Chip(
-                label: Text(e.severity,
+                label: Text(termShort(e.severity),
                     style: TextStyle(fontSize: 12, fontWeight: FontWeight.w600, color: accent)),
                 backgroundColor: accent.withValues(alpha: 0.18),
                 materialTapTargetSize: MaterialTapTargetSize.shrinkWrap,
@@ -655,11 +662,11 @@ class _GuanshaScreenState extends State<GuanshaScreen>
             Row(
               children: [
                 Expanded(
-                  child: Text(e.name,
+                  child: Text(term(e.name),
                       style: const TextStyle(fontSize: 20, fontWeight: FontWeight.bold)),
                 ),
                 Chip(
-                  label: Text(e.severity,
+                  label: Text(termShort(e.severity),
                       style: TextStyle(fontSize: 12, fontWeight: FontWeight.w600, color: accent)),
                   backgroundColor: accent.withValues(alpha: 0.18),
                   materialTapTargetSize: MaterialTapTargetSize.shrinkWrap,
@@ -671,26 +678,26 @@ class _GuanshaScreenState extends State<GuanshaScreen>
             if (e.aliases.isNotEmpty)
               Padding(
                 padding: const EdgeInsets.only(top: 6),
-                child: Text('别名：${e.aliases.join('、')}',
+                child: Text('${tr('别名')}：${e.aliases.map((a) => termShort(a)).join('、')}',
                     style:
                         TextStyle(fontSize: 13, color: cs.onSurfaceVariant)),
               ),
             Padding(
               padding: const EdgeInsets.only(top: 6),
-              child: Text('类别：${e.category}${e.isExt ? '（扩展煞）' : ''}',
+              child: Text('${tr('类别')}：${termShort(e.category)}${e.isExt ? '（${tr('扩展煞')}）' : ''}',
                   style: const TextStyle(fontSize: 13)),
             ),
             const Divider(height: 20),
             if (e.jue.isNotEmpty) ...[
-              _detailSection('口诀', e.jue),
+              _detailSection(tr('口诀'), trTokens(e.jue)),
             ],
-            _detailSection('查法', describeRule(e.rule)),
+            _detailSection(tr('查法'), trTokens(describeRule(e.rule))),
             if (e.fanZheJi.isNotEmpty)
-              _detailSection('犯者忌', e.fanZheJi.join('；')),
+              _detailSection(tr('犯者忌'), e.fanZheJi.map((s) => trTokens(s)).join('；')),
             if (e.huaJie.isNotEmpty)
-              _detailSection('化解方法', e.huaJie.join('；')),
+              _detailSection(tr('化解方法'), e.huaJie.map((s) => trTokens(s)).join('；')),
             if (e.tuShi != null && e.tuShi!.isNotEmpty)
-              _detailSection('图示说明', e.tuShi!),
+              _detailSection(tr('图示说明'), trTokens(e.tuShi!)),
             const SizedBox(height: 12),
             Container(
               padding: const EdgeInsets.all(12),
@@ -699,7 +706,7 @@ class _GuanshaScreenState extends State<GuanshaScreen>
                 borderRadius: BorderRadius.circular(10),
               ),
               child: Text(
-                '本条目为传统民俗文化参考，非医学或命理定论；儿童健康请务必咨询正规医疗机构。',
+                tr('本条目为传统民俗文化参考，非医学或命理定论；儿童健康请务必咨询正规医疗机构。'),
                 style: TextStyle(fontSize: 12, color: cs.onTertiaryContainer),
               ),
             ),

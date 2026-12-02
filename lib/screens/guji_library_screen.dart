@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 
 import '../data/guji_data.dart';
+import '../i18n/i18n.dart';
 import 'markdown_doc_screen.dart';
 
 /// 古籍原文书库：书 → 章节目录（可搜索）→ 章节阅读。
@@ -14,7 +15,7 @@ class GujiLibraryScreen extends StatelessWidget {
   Widget build(BuildContext context) {
     final cs = Theme.of(context).colorScheme;
     return Scaffold(
-      appBar: AppBar(title: const Text('古籍原文')),
+      appBar: AppBar(title: Text(tr('古籍原文'))),
       body: ListView(
         padding: const EdgeInsets.all(12),
         children: [
@@ -31,7 +32,7 @@ class GujiLibraryScreen extends StatelessWidget {
                 const SizedBox(width: 8),
                 Expanded(
                   child: Text(
-                    '收录《灵枢》《针灸大成》原文。与「倪师讲稿」并列：讲稿是讲解，这里是经典本身。内容供学习参考，非医疗建议。',
+                    tr('收录《灵枢》《针灸大成》原文。与「倪师讲稿」并列：讲稿是讲解，这里是经典本身。内容供学习参考，非医疗建议。'),
                     style: TextStyle(
                       fontSize: 12,
                       height: 1.5,
@@ -53,12 +54,12 @@ class GujiLibraryScreen extends StatelessWidget {
                       size: 20, color: cs.onPrimaryContainer),
                 ),
                 title: Text(
-                  book.title,
+                  term(book.title),
                   style: const TextStyle(
                       fontSize: 15, fontWeight: FontWeight.w600),
                 ),
                 subtitle: Text(
-                  '${book.author} · ${book.chapterCount} 章',
+                  '${term(book.author)} · ${trf('{0} 章', [book.chapterCount])}',
                   style: TextStyle(fontSize: 12, color: cs.onSurfaceVariant),
                 ),
                 trailing: const Icon(Icons.chevron_right, size: 20),
@@ -115,7 +116,7 @@ class _GujiBookScreenState extends State<GujiBookScreen> {
   Widget build(BuildContext context) {
     final cs = Theme.of(context).colorScheme;
     return Scaffold(
-      appBar: AppBar(title: Text(widget.book.title)),
+      appBar: AppBar(title: Text(term(widget.book.title))),
       body: Column(
         children: [
           Padding(
@@ -124,7 +125,7 @@ class _GujiBookScreenState extends State<GujiBookScreen> {
               controller: _controller,
               decoration: InputDecoration(
                 isDense: true,
-                hintText: '搜索本章书名、正文…',
+                hintText: tr('搜索本章书名、正文…'),
                 prefixIcon: const Icon(Icons.search, size: 20),
                 suffixIcon: _controller.text.isEmpty
                     ? null
@@ -180,7 +181,7 @@ class _GujiBookScreenState extends State<GujiBookScreen> {
                           ),
                         ),
                         title: Text(
-                          c.title,
+                          term(c.title),
                           style: const TextStyle(
                               fontSize: 14, fontWeight: FontWeight.w600),
                         ),

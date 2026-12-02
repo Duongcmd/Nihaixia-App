@@ -5,6 +5,7 @@ import 'package:nihaisha_app/engine/minggua_engine.dart';
 import 'package:nihaisha_app/engine/bazi_analysis.dart';
 import 'package:nihaisha_app/data/minggua_data.dart';
 import 'package:nihaisha_app/engine/yijing_engine.dart';
+import '../i18n/i18n.dart';
 import 'yijing_detail_screen.dart';
 import 'markdown_doc_screen.dart';
 import '../theme/app_colors.dart';
@@ -70,7 +71,7 @@ class _MingGuaCalculatorScreenState extends State<MingGuaCalculatorScreen> {
       );
       if (!mounted) return;
       setState(() {
-        _baziNote = '农历 ${date.lunar}';
+        _baziNote = '${tr('农历')} ${trTokens('${date.lunar}')}';
         _result = r;
         // 四柱十神（日柱为日主）+ 六十甲子纳音
         final gans = [
@@ -99,17 +100,17 @@ class _MingGuaCalculatorScreenState extends State<MingGuaCalculatorScreen> {
         ];
         const labels = ['年', '月', '日', '时'];
         _baziExtra =
-            '十神  ${[for (var i = 0; i < 4; i++) '${labels[i]}${shen[i]}'].join(' · ')}\n'
-            '纳音  ${[for (var i = 0; i < 4; i++) '${labels[i]}${nayin[i]}'].join(' · ')}';
+            '${tr('十神')}  ${[for (var i = 0; i < 4; i++) '${termShort(labels[i])}:${termShort(shen[i])}'].join(' · ')}\n'
+            '${tr('纳音')}  ${[for (var i = 0; i < 4; i++) '${termShort(labels[i])}:${termShort(nayin[i])}'].join(' · ')}';
         // 八字详批（神煞/格局/日主强弱/五行/用神忌神）
         _baziAnalysis = analyzeBaZi(gans: gans, zhis: zhis);
         if (r == null) {
-          _error = '此八字超出可校准范围，无法成卦（卦数无效或入中宫）；可到讲义库阅读取数方法。';
+          _error = tr('此八字超出可校准范围，无法成卦（卦数无效或入中宫）；可到讲义库阅读取数方法。');
         }
       });
     } catch (e) {
       if (mounted) {
-        setState(() => _error = '计算失败：$e');
+        setState(() => _error = '${tr('计算失败')}：$e');
       }
     }
   }
@@ -135,7 +136,7 @@ class _MingGuaCalculatorScreenState extends State<MingGuaCalculatorScreen> {
     final cs = Theme.of(context).colorScheme;
       return Scaffold(
         appBar: AppBar(
-          title: const Text('四柱命卦'),
+          title: Text(tr('四柱命卦')),
         ),
       body: ListView(
         padding: const EdgeInsets.all(16),
@@ -156,8 +157,7 @@ class _MingGuaCalculatorScreenState extends State<MingGuaCalculatorScreen> {
                 const SizedBox(width: 8),
                 Expanded(
                   child: Text(
-                    '依倪师《天纪·四柱命卦》讲义推算先天/后天卦；'
-                    '属传统文化参考，非医疗建议。',
+                    tr('依倪师《天纪·四柱命卦》讲义推算先天/后天卦；属传统文化参考，非医疗建议。'),
                     style: TextStyle(
                       fontSize: 12,
                       color: cs.onTertiaryContainer,
@@ -191,16 +191,16 @@ class _MingGuaCalculatorScreenState extends State<MingGuaCalculatorScreen> {
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
-            const Text(
-              '生辰信息',
-              style: TextStyle(fontSize: 16, fontWeight: FontWeight.bold),
+            Text(
+              tr('生辰信息'),
+              style: const TextStyle(fontSize: 16, fontWeight: FontWeight.bold),
             ),
             const SizedBox(height: 12),
             Row(
               children: [
                 Expanded(
                   child: _Dropdown(
-                    label: '年',
+                    label: tr('年'),
                     value: _year,
                     items: [
                       // 年份上限跟随当前年（2026 起自动扩展，无需再手改）
@@ -216,7 +216,7 @@ class _MingGuaCalculatorScreenState extends State<MingGuaCalculatorScreen> {
                 const SizedBox(width: 8),
                 Expanded(
                   child: _Dropdown(
-                    label: '月',
+                    label: tr('月'),
                     value: _month,
                     items: [
                       for (int m = 1; m <= 12; m++)
@@ -231,7 +231,7 @@ class _MingGuaCalculatorScreenState extends State<MingGuaCalculatorScreen> {
                 const SizedBox(width: 8),
                 Expanded(
                   child: _Dropdown(
-                    label: '日',
+                    label: tr('日'),
                     value: _day,
                     items: [
                       for (int d = 1; d <= _daysInMonth(_year, _month); d++)
@@ -248,7 +248,7 @@ class _MingGuaCalculatorScreenState extends State<MingGuaCalculatorScreen> {
                 Expanded(
                   flex: 2,
                   child: _Dropdown(
-                    label: '时',
+                    label: tr('时'),
                     value: _birthHour,
                     items: [
                       for (int h = 0; h <= 23; h++)
@@ -264,7 +264,7 @@ class _MingGuaCalculatorScreenState extends State<MingGuaCalculatorScreen> {
                 Expanded(
                   flex: 2,
                   child: _Dropdown(
-                    label: '分',
+                    label: tr('分'),
                     value: _birthMinute,
                     items: [
                       for (int m = 0; m <= 59; m++)
@@ -283,14 +283,14 @@ class _MingGuaCalculatorScreenState extends State<MingGuaCalculatorScreen> {
               children: [
                 _chip(
                   cs,
-                  '时辰：${_shiChenNames[_shiChenIndexOfHour(_birthHour)]}时',
+                  '${tr('时辰')}：${termShort(_shiChenNames[_shiChenIndexOfHour(_birthHour)])}',
                   cs.primary,
                 ),
                 const Spacer(),
                 SegmentedButton<bool>(
-                  segments: const [
-                    ButtonSegment(value: true, label: Text('男')),
-                    ButtonSegment(value: false, label: Text('女')),
+                  segments: [
+                    ButtonSegment(value: true, label: Text(tr('男'))),
+                    ButtonSegment(value: false, label: Text(tr('女'))),
                   ],
                   selected: {_isMale},
                   onSelectionChanged: (s) => setState(() => _isMale = s.first),
@@ -303,7 +303,7 @@ class _MingGuaCalculatorScreenState extends State<MingGuaCalculatorScreen> {
               child: FilledButton.icon(
                 onPressed: _compute,
                 icon: const Icon(Icons.auto_awesome),
-                label: const Text('排四柱命卦'),
+                label: Text(tr('排四柱命卦')),
               ),
             ),
           ],
@@ -323,7 +323,7 @@ class _MingGuaCalculatorScreenState extends State<MingGuaCalculatorScreen> {
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
                 Text(
-                  '八字（${_isMale ? '男' : '女'}命）',
+                  '${tr('八字')}（${_isMale ? tr('男') : tr('女')}）',
                   style: TextStyle(
                     fontSize: 14,
                     fontWeight: FontWeight.bold,
@@ -332,9 +332,9 @@ class _MingGuaCalculatorScreenState extends State<MingGuaCalculatorScreen> {
                 ),
                 const SizedBox(height: 6),
                 Text(
-                  r.baziFull,
+                  trTokens(r.baziFull),
                   style: const TextStyle(
-                    fontSize: 20,
+                    fontSize: 18,
                     fontWeight: FontWeight.bold,
                   ),
                 ),
@@ -371,8 +371,12 @@ class _MingGuaCalculatorScreenState extends State<MingGuaCalculatorScreen> {
                 ],
                 const SizedBox(height: 6),
                 Text(
-                  '阳数(天数)=${r.yangNumber}（−25→${r.upperNumber}）'
-                  '· 阴数(地数)=${r.yinNumber}（−30→${r.lowerNumber}）',
+                  trf('阳数(天数)={0}（−25→{1}）· 阴数(地数)={2}（−30→{3}）', [
+                    r.yangNumber,
+                    r.upperNumber,
+                    r.yinNumber,
+                    r.lowerNumber,
+                  ]),
                   style: TextStyle(fontSize: 12, color: cs.onSurfaceVariant),
                 ),
               ],
@@ -381,21 +385,21 @@ class _MingGuaCalculatorScreenState extends State<MingGuaCalculatorScreen> {
         ),
         const SizedBox(height: 12),
         _HexCard(
-          label: '先天卦（前半生）',
+          label: tr('先天卦（前半生）'),
           hex: r.xianTian,
           onTap: () => _open(r.xianTian),
         ),
         const SizedBox(height: 12),
         _HexCard(
-          label: '后天卦（后半生·天旋地转）',
+          label: tr('后天卦（后半生·天旋地转）'),
           hex: r.houTian,
           onTap: () => _open(r.houTian),
         ),
         const SizedBox(height: 16),
         Text(
-          '先天卦主前半生、后天卦主后半生（倪师讲义「先天卦和后天卦是反的」）。'
-          '值年卦（流年卦）依赖皇极经世查条表，本工具暂不自动计算，可于讲义库阅读。'
-          '先天卦算法已按原文示例校准（甲子·丁卯·庚申·庚辰 阳男 → 天风姤）。',
+          tr('先天卦主前半生、后天卦主后半生（倪师讲义「先天卦和后天卦是反的」）。'
+              '值年卦（流年卦）依赖皇极经世查条表，本工具暂不自动计算，可于讲义库阅读。'
+              '先天卦算法已按原文示例校准（甲子·丁卯·庚申·庚辰 阳男 → 天风姤）。'),
           textAlign: TextAlign.center,
           style: TextStyle(fontSize: 12, color: cs.outline, height: 1.6),
         ),
@@ -415,7 +419,7 @@ class _MingGuaCalculatorScreenState extends State<MingGuaCalculatorScreen> {
             mainAxisSize: MainAxisSize.min,
             children: [
               Text(
-                '${hex.name} ${YiJingEngine.symbol(hex.seq)}',
+                '${term(hex.name)} ${YiJingEngine.symbol(hex.seq)}',
                 style: const TextStyle(
                   fontSize: 16,
                   fontWeight: FontWeight.bold,
@@ -433,7 +437,7 @@ class _MingGuaCalculatorScreenState extends State<MingGuaCalculatorScreen> {
                   );
                 },
                 icon: const Icon(Icons.details),
-                label: const Text('卦详情（卦辞/爻辞/人间道）'),
+                label: Text(tr('卦详情（卦辞/爻辞/人间道）')),
               ),
               const SizedBox(height: 8),
               OutlinedButton.icon(
@@ -445,15 +449,15 @@ class _MingGuaCalculatorScreenState extends State<MingGuaCalculatorScreen> {
                           context,
                           MaterialPageRoute(
                             builder: (_) => MarkdownDocScreen(
-                              title: '四柱命卦·${hex.name}',
+                              title: '${tr('四柱命卦')}·${term(hex.name)}',
                               asset: asset,
-                              footer: '倪师《天纪·四柱命卦》讲义 · 传统文化参考',
+                              footer: tr('倪师《天纪·四柱命卦》讲义 · 传统文化参考'),
                             ),
                           ),
                         );
                       },
                 icon: const Icon(Icons.menu_book_outlined),
-                label: const Text('倪师四柱命卦讲义'),
+                label: Text(tr('倪师四柱命卦讲义')),
               ),
             ],
           ),
@@ -479,31 +483,34 @@ class _MingGuaCalculatorScreenState extends State<MingGuaCalculatorScreen> {
             children: [
               Icon(Icons.insights_outlined, size: 16, color: cs.primary),
               const SizedBox(width: 6),
-              const Text('八字详批',
-                  style: TextStyle(fontSize: 12, fontWeight: FontWeight.bold)),
+              Text(tr('八字详批'),
+                  style: const TextStyle(fontSize: 12, fontWeight: FontWeight.bold)),
               const Spacer(),
-              Text('格局 · ${a.pattern}',
-                  style: TextStyle(
-                      fontSize: 12,
-                      fontWeight: FontWeight.w700,
-                      color: cs.primary)),
+              Flexible(
+                child: Text('${tr('格局')} · ${trTokens(a.pattern)}',
+                    overflow: TextOverflow.ellipsis,
+                    style: TextStyle(
+                        fontSize: 12,
+                        fontWeight: FontWeight.w700,
+                        color: cs.primary)),
+              ),
             ],
           ),
           const SizedBox(height: 6),
-          Text(a.patternDesc,
+          Text(trTokens(a.patternDesc),
               style: TextStyle(fontSize: 12, color: cs.onSurfaceVariant)),
           const SizedBox(height: 6),
           Wrap(
             spacing: 6,
             runSpacing: 4,
             children: [
-              _chip(cs, '日主 ${a.dayMaster}', cs.onSurface),
-              _chip(cs, a.strengthLevel, _strengthColor(cs, a.strengthLevel)),
+              _chip(cs, '${tr('日主')} ${termShort(a.dayMaster)}', cs.onSurface),
+              _chip(cs, trTokens(a.strengthLevel), _strengthColor(cs, a.strengthLevel)),
             ],
           ),
           if (a.shensha.isNotEmpty) ...[
             const SizedBox(height: 6),
-            Text('神煞',
+            Text(tr('神煞'),
                 style: TextStyle(
                     fontSize: 10,
                     fontWeight: FontWeight.w600,
@@ -514,12 +521,12 @@ class _MingGuaCalculatorScreenState extends State<MingGuaCalculatorScreen> {
               runSpacing: 4,
               children: [
                 for (final s in a.shensha)
-                  _chip(cs, '${s.name} · ${s.pillar}${s.pos}', cs.primary),
+                  _chip(cs, '${termShort(s.name)} · ${termShort(s.pillar)}${termShort(s.pos)}', cs.primary),
               ],
             ),
           ],
           const SizedBox(height: 6),
-          Text('五行',
+          Text(tr('五行'),
               style: TextStyle(
                   fontSize: 10,
                   fontWeight: FontWeight.w600,
@@ -540,10 +547,10 @@ class _MingGuaCalculatorScreenState extends State<MingGuaCalculatorScreen> {
                     ),
                     child: Column(
                       children: [
-                        Text(e.element,
+                        Text(termShort(e.element),
                             style: const TextStyle(
                                 fontSize: 12, fontWeight: FontWeight.bold)),
-                        Text(e.status,
+                        Text(termShort(e.status),
                             style: TextStyle(
                                 fontSize: 10, color: cs.onSurfaceVariant)),
                       ],
@@ -559,23 +566,23 @@ class _MingGuaCalculatorScreenState extends State<MingGuaCalculatorScreen> {
             runSpacing: 4,
             crossAxisAlignment: WrapCrossAlignment.center,
             children: [
-              Text('用神',
+              Text(tr('用神'),
                   style: TextStyle(
                       fontSize: 10,
                       fontWeight: FontWeight.w700,
                       color: cs.primary)),
               for (final x in a.favorable)
-                _chip(cs, x, context.colors.success),
-              Text('忌神',
+                _chip(cs, termShort(x), context.colors.success),
+              Text(tr('忌神'),
                   style: TextStyle(
                       fontSize: 10,
                       fontWeight: FontWeight.w700,
                       color: cs.error)),
-              for (final x in a.unfavorable) _chip(cs, x, cs.error),
+              for (final x in a.unfavorable) _chip(cs, termShort(x), cs.error),
             ],
           ),
           const SizedBox(height: 6),
-          Text(a.suggestion,
+          Text(trTokens(a.suggestion),
               style: TextStyle(
                   fontSize: 12, height: 1.5, color: cs.onSurfaceVariant)),
         ],
@@ -647,7 +654,7 @@ class _HexCard extends StatelessWidget {
                     ),
                     const SizedBox(height: 4),
                     Text(
-                      '第${hex.seq}卦 · ${hex.name}',
+                      '${trf('第{0}卦', [hex.seq])} · ${term(hex.name)}',
                       style: const TextStyle(
                         fontSize: 16,
                         fontWeight: FontWeight.bold,

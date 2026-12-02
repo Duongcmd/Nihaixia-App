@@ -3,6 +3,7 @@ import 'package:flutter/foundation.dart';
 import 'package:flutter/services.dart';
 import '../models/formula.dart';
 import '../models/diagnosis.dart';
+import '../i18n/i18n.dart';
 import 'chinese_convert.dart';
 
 class FormulaRepository {
@@ -134,7 +135,10 @@ class FormulaRepository {
           f.alias.toLowerCase().contains(q) ||
           f.indication.toLowerCase().contains(q) ||
           f.keywords.any((k) => k.toLowerCase().contains(q)) ||
-          f.components.any((c) => c.name.toLowerCase().contains(q));
+          f.components.any((c) => c.name.toLowerCase().contains(q)) ||
+          I18n.matchesVi(f.name, query) ||
+          I18n.matchesVi(f.alias, query) ||
+          f.components.any((c) => I18n.matchesVi(c.name, query));
     }).toList();
   }
 

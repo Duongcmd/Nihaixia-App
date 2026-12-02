@@ -6,6 +6,8 @@ import 'package:flutter/services.dart';
 import 'package:flutter_markdown/flutter_markdown.dart';
 
 import '../widgets/traditional_toggle_button.dart';
+import '../widgets/translate_controls.dart';
+import '../i18n/i18n.dart';
 import '../data/chinese_convert.dart' show toSimplified;
 import '../utils/reading_progress_mixin.dart';
 import '../data/formula_repository.dart';
@@ -311,13 +313,54 @@ class _MarkdownDocScreenState extends State<MarkdownDocScreen>
 
   void _onTapLink(String? href) => openInternalLink(context, href);
 
+  Widget _markdown(BuildContext context, String data, ColorScheme cs,
+      {required bool scroll}) {
+    Widget imageBuilder(MarkdownImageConfig config) {
+      final src = Uri.decodeComponent(config.uri.toString());
+      if (src.startsWith('assets/')) {
+        return Padding(
+          padding: const EdgeInsets.symmetric(vertical: 8),
+          child: Image.asset(
+            src,
+            fit: BoxFit.contain,
+            errorBuilder: (_, _, _) => Text(
+              trf('（图片未能加载：{0}）', [src]),
+              style: TextStyle(fontSize: 12, color: cs.onSurfaceVariant),
+            ),
+          ),
+        );
+      }
+      return Image.network(src);
+    }
+
+    if (!scroll) {
+      return MarkdownBody(
+        data: data,
+        selectable: true,
+        onTapLink: (text, href, title) => _onTapLink(href),
+        sizedImageBuilder: imageBuilder,
+        styleSheet: MarkdownDocScreen.buildStyleSheet(context),
+      );
+    }
+    return Markdown(
+      data: data,
+      controller: readingScroll,
+      padding: const EdgeInsets.fromLTRB(16, 12, 16, 24),
+      selectable: true,
+      onTapLink: (text, href, title) => _onTapLink(href),
+      sizedImageBuilder: imageBuilder,
+      styleSheet: MarkdownDocScreen.buildStyleSheet(context),
+    );
+  }
+
   @override
   Widget build(BuildContext context) {
     final cs = Theme.of(context).colorScheme;
     return Scaffold(
       appBar: AppBar(
-        title: Text(widget.title),
+        title: Text(term(widget.title)),
         actions: [
+          TranslateModeButton(onChanged: (_) => setState(() {})),
           // 繁体显示开关（原在「设置 → 外观」，挪到阅读页更易发现）
           TraditionalToggleButton(onChanged: _reload),
         ],
@@ -331,49 +374,31 @@ class _MarkdownDocScreenState extends State<MarkdownDocScreen>
           if (snapshot.hasError) {
             return Center(
               child: StateView.error(
-                title: '原文加载失败',
+                title: tr('原文加载失败'),
                 message: snapshot.error.toString(),
                 onRetry: _reload,
               ),
             );
           }
+          final data = snapshot.data ?? '';
+          final mode = currentDetailMode;
           return Column(
             children: [
               Expanded(
-                child: Markdown(
-                  data: snapshot.data ?? '',
-                  controller: readingScroll,
-                  padding: const EdgeInsets.fromLTRB(16, 12, 16, 24),
-                  selectable: true,
-                  onTapLink: (text, href, title) => _onTapLink(href),
-                  // 本地资产图（如倪师板书照片）默认不会被 flutter_markdown 渲染，
-                  // 必须显式映射到 Image.asset；http(s) 仍走网络图。
-                  sizedImageBuilder: (config) {
-                    final src = Uri.decodeComponent(config.uri.toString());
-                    if (src.startsWith('assets/')) {
-                      return Padding(
-                        padding: const EdgeInsets.symmetric(vertical: 8),
-                        child: Image.asset(
-                          src,
-                          fit: BoxFit.contain,
-                          errorBuilder: (_, _, _) => Text(
-                            '（图片未能加载：$src）',
-                            style: TextStyle(
-                                fontSize: 12, color: cs.onSurfaceVariant),
-                          ),
-                        ),
-                      );
-                    }
-                    return Image.network(src);
-                  },
-                  styleSheet: MarkdownDocScreen.buildStyleSheet(context),
-                ),
+                child: mode == DetailViewMode.original
+                    ? _markdown(context, data, cs, scroll: true)
+                    : TranslatedMarkdownView(
+                        source: data,
+                        mode: mode,
+                        markdownBuilder: (ctx, d) =>
+                            _markdown(ctx, d, cs, scroll: false),
+                      ),
               ),
               SafeArea(
                 child: Padding(
                   padding: const EdgeInsets.fromLTRB(16, 4, 16, 10),
                   child: Text(
-                    widget.footer ?? '倪师《天纪》原文 · 传统文化参考 · 非医疗建议',
+                    tr(widget.footer ?? '倪师《天纪》原文 · 传统文化参考 · 非医疗建议'),
                     textAlign: TextAlign.center,
                     style: TextStyle(fontSize: 10, color: cs.onSurfaceVariant),
                   ),

@@ -24,6 +24,7 @@ import 'xiaoliuren_screen.dart';
 import 'meihua_screen.dart';
 import 'tianji_doc_list_screen.dart';
 import '../theme/app_colors.dart';
+import '../i18n/i18n.dart';
 import '../utils/responsive.dart';
 import '../widgets/zone_section.dart';
 
@@ -35,7 +36,7 @@ class ToolsScreen extends StatelessWidget {
     final colorScheme = Theme.of(context).colorScheme;
 
     return Scaffold(
-      appBar: AppBar(title: const Text('实用工具')),
+      appBar: AppBar(title: Text(tr('实用工具'))),
       body: PageBody(
         maxWidth: 1280,
         child: LayoutBuilder(
@@ -51,7 +52,7 @@ class ToolsScreen extends StatelessWidget {
               children: [
                 ZoneSection(
                   zone: Zone.tcm,
-                  title: '中医区',
+                  title: tr('中医区'),
                   icon: Icons.local_hospital,
                   columns: columns,
                   children: [
@@ -115,7 +116,7 @@ class ToolsScreen extends StatelessWidget {
                 ),
                 ZoneSection(
                   zone: Zone.metaphysics,
-                  title: '玄学区',
+                  title: tr('玄学区'),
                   icon: Icons.auto_awesome,
                   columns: columns,
                   children: [
@@ -228,7 +229,7 @@ class ToolsScreen extends StatelessWidget {
                 ),
                 ZoneSection(
                   zone: Zone.general,
-                  title: '通用区',
+                  title: tr('通用区'),
                   icon: Icons.settings,
                   columns: columns,
                   children: [
@@ -297,13 +298,13 @@ class _ToolCard extends StatelessWidget {
                   crossAxisAlignment: CrossAxisAlignment.start,
                   mainAxisSize: MainAxisSize.min,
                   children: [
-                    Text(title,
+                    Text(tr(title),
                         maxLines: 2,
                         overflow: TextOverflow.ellipsis,
                         style: const TextStyle(
                             fontSize: 16, fontWeight: FontWeight.bold)),
                     const SizedBox(height: 4),
-                    Text(subtitle,
+                    Text(tr(subtitle),
                         maxLines: 2,
                         overflow: TextOverflow.ellipsis,
                         style: TextStyle(

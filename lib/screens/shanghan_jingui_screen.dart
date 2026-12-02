@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 
 import '../data/classic_lecture_data.dart';
+import '../i18n/i18n.dart';
 import 'classic_library_screen.dart';
 import 'guji_library_screen.dart';
 
@@ -14,7 +15,7 @@ class ShangHanJinguiScreen extends StatelessWidget {
   Widget build(BuildContext context) {
     final cs = Theme.of(context).colorScheme;
     return Scaffold(
-      appBar: AppBar(title: const Text('伤寒 · 金匮')),
+      appBar: AppBar(title: Text(tr('伤寒 · 金匮'))),
       body: ListView(
         padding: const EdgeInsets.all(12),
         children: [
@@ -31,8 +32,7 @@ class ShangHanJinguiScreen extends StatelessWidget {
                 const SizedBox(width: 8),
                 Expanded(
                   child: Text(
-                    '《人纪·伤寒论》《人纪·金匮要略》倪师讲稿全文：伤寒六经条文 + 金匮 23 篇杂病。'
-                    '正文里的方剂名 / 药材名可直接点开详情。属传统文化参考，非医疗建议。',
+                    tr('《人纪·伤寒论》《人纪·金匮要略》倪师讲稿全文：伤寒六经条文 + 金匮 23 篇杂病。正文里的方剂名 / 药材名可直接点开详情。属传统文化参考，非医疗建议。'),
                     style: TextStyle(
                       fontSize: 12,
                       color: cs.onTertiaryContainer,
@@ -46,8 +46,8 @@ class ShangHanJinguiScreen extends StatelessWidget {
           const SizedBox(height: 10),
           _BookCard(
             icon: Icons.account_tree_outlined,
-            title: '伤寒论',
-            subtitle: '六经辨证 · ${kShangHanLectures.length} 篇（宋本条文 + 六经附录）',
+            title: tr('伤寒论'),
+            subtitle: trf('六经辨证 · {0} 篇（宋本条文 + 六经附录）', [kShangHanLectures.length]),
             onTap: () => _open(context, const ClassicLibraryScreen(
               title: '伤寒论 · 阅读库',
               lectures: kShangHanLectures,
@@ -56,8 +56,8 @@ class ShangHanJinguiScreen extends StatelessWidget {
           ),
           _BookCard(
             icon: Icons.local_hospital_outlined,
-            title: '金匮要略',
-            subtitle: '杂病辨证 · ${kJinguiLectures.length} 篇',
+            title: tr('金匮要略'),
+            subtitle: trf('杂病辨证 · {0} 篇', [kJinguiLectures.length]),
             onTap: () => _open(context, const ClassicLibraryScreen(
               title: '金匮要略 · 阅读库',
               lectures: kJinguiLectures,
@@ -66,8 +66,8 @@ class ShangHanJinguiScreen extends StatelessWidget {
           ),
           _BookCard(
             icon: Icons.auto_stories_outlined,
-            title: '古籍原文',
-            subtitle: '灵枢 · 针灸大成（原文，非讲稿）',
+            title: tr('古籍原文'),
+            subtitle: tr('灵枢 · 针灸大成（原文，非讲稿）'),
             onTap: () => _open(context, const GujiLibraryScreen()),
           ),
         ],

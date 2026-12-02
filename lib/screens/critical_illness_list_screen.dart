@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 
 import '../data/critical_illness_data.dart';
+import '../i18n/i18n.dart';
 import '../data/formula_repository.dart';
 import '../data/herb_repository.dart';
 import 'formula_detail_screen.dart';
@@ -16,7 +17,7 @@ class CriticalIllnessListScreen extends StatelessWidget {
   Widget build(BuildContext context) {
     final cs = Theme.of(context).colorScheme;
     return Scaffold(
-      appBar: AppBar(title: const Text('闭门课 · 重症临床')),
+      appBar: AppBar(title: Text(tr('闭门课 · 重症临床'))),
       body: ListView.separated(
         padding: const EdgeInsets.all(12),
         itemCount: kCriticalIllnesses.length,
@@ -55,7 +56,7 @@ class CriticalIllnessListScreen extends StatelessWidget {
                         const SizedBox(width: 10),
                         Expanded(
                           child: Text(
-                            item.title,
+                            tr(item.title),
                             style: const TextStyle(
                               fontSize: 16,
                               fontWeight: FontWeight.bold,
@@ -67,7 +68,7 @@ class CriticalIllnessListScreen extends StatelessWidget {
                     ),
                     const SizedBox(height: 6),
                     Text(
-                      item.subtitle,
+                      tr(item.subtitle),
                       style: TextStyle(
                         fontSize: 12,
                         color: cs.onSurfaceVariant,
@@ -82,7 +83,7 @@ class CriticalIllnessListScreen extends StatelessWidget {
                             .map(
                               (t) => ActionChip(
                                 label: Text(
-                                  t,
+                                  term(t),
                                   // 显式取 onSurface：chip 底色是 primaryContainer
                                   // 半透明叠加，浅色/深色下都能保证 ≥4.5:1。
                                   style: TextStyle(

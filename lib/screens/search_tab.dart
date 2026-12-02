@@ -5,6 +5,7 @@ import '../data/acupuncture_repository.dart';
 import '../data/acupoint_repository.dart';
 import '../data/formula_repository.dart';
 import '../data/chinese_convert.dart';
+import '../i18n/i18n.dart';
 import '../data/guji_data.dart';
 import '../data/herb_repository.dart';
 import '../data/search_history_repository.dart';
@@ -131,7 +132,9 @@ class _SearchTabState extends State<SearchTab> {
     final formulaNames = FormulaRepository.getAll()
         .where((f) =>
             f.name.toLowerCase().contains(nq) ||
-            f.alias.toLowerCase().contains(nq))
+            f.alias.toLowerCase().contains(nq) ||
+            I18n.matchesVi(f.name, query) ||
+            I18n.matchesVi(f.alias, query))
         .map((f) => f.name)
         .take(4);
     setState(() => _suggestions = [...herbNames, ...formulaNames].take(8).toList());
@@ -291,7 +294,7 @@ class _SearchTabState extends State<SearchTab> {
             controller: _searchController,
             focusNode: _focusNode,
             decoration: InputDecoration(
-              hintText: '搜索方剂、药物、穴位、处方...',
+              hintText: tr('搜索方剂、药物、穴位、处方...'),
               prefixIcon: const Icon(Icons.search),
               suffixIcon: _searchController.text.isNotEmpty
                   ? IconButton(
@@ -318,7 +321,7 @@ class _SearchTabState extends State<SearchTab> {
           child: Row(
             children: [
               FilterChip(
-                label: Text('高级筛选${_activeFilterCount > 0 ? ' ($_activeFilterCount)' : ''}'),
+                label: Text('${tr('高级筛选')}${_activeFilterCount > 0 ? ' ($_activeFilterCount)' : ''}'),
                 selected: _showFilters,
                 onSelected: (v) => setState(() => _showFilters = v),
                 avatar: _activeFilterCount > 0
@@ -333,7 +336,7 @@ class _SearchTabState extends State<SearchTab> {
                 const SizedBox(width: 8),
                 TextButton(
                   onPressed: _clearFilters,
-                  child: const Text('清除筛选'),
+                  child: Text(tr('清除筛选')),
                 ),
               ],
             ],
@@ -395,13 +398,13 @@ class _SearchTabState extends State<SearchTab> {
           Row(
             children: [
               ChoiceChip(
-                label: const Text('本草筛选', style: TextStyle(fontSize: 12)),
+                label: Text(tr('本草筛选'), style: const TextStyle(fontSize: 12)),
                 selected: _filterSection == 'herb',
                 onSelected: (v) => setState(() => _filterSection = 'herb'),
               ),
               const SizedBox(width: 8),
               ChoiceChip(
-                label: const Text('方剂筛选', style: TextStyle(fontSize: 12)),
+                label: Text(tr('方剂筛选'), style: const TextStyle(fontSize: 12)),
                 selected: _filterSection == 'formula',
                 onSelected: (v) => setState(() => _filterSection = 'formula'),
               ),
@@ -476,7 +479,7 @@ class _SearchTabState extends State<SearchTab> {
       height: 36,
       child: Row(
         children: [
-          Text('$label:', style: TextStyle(fontSize: 12, color: context.colors.onSurfaceVariant)),
+          Text('${tr(label)}:', style: TextStyle(fontSize: 12, color: context.colors.onSurfaceVariant)),
           const SizedBox(width: 4),
           Expanded(
             child: ListView.builder(
@@ -487,7 +490,7 @@ class _SearchTabState extends State<SearchTab> {
                 return Padding(
                   padding: const EdgeInsets.symmetric(horizontal: 2),
                   child: ChoiceChip(
-                    label: Text(opt, style: const TextStyle(fontSize: 10)),
+                    label: Text(tr(opt), style: const TextStyle(fontSize: 10)),
                     selected: selected == opt,
                     onSelected: (_) => onSelected(opt),
                     visualDensity: VisualDensity.compact,
@@ -514,7 +517,7 @@ class _SearchTabState extends State<SearchTab> {
           return Padding(
             padding: const EdgeInsets.only(right: 6),
             child: ActionChip(
-              label: Text(s, style: const TextStyle(fontSize: 12)),
+              label: Text(term(s), style: const TextStyle(fontSize: 12)),
               onPressed: () {
                 _searchController.text = s;
                 _searchController.selection = TextSelection.fromPosition(
@@ -538,7 +541,7 @@ class _SearchTabState extends State<SearchTab> {
       }
       return Center(
         child: Text(
-          '输入关键词搜索方剂、药物、穴位、处方',
+          tr('输入关键词搜索方剂、药物、穴位、处方'),
           style: TextStyle(color: Theme.of(context).colorScheme.onSurfaceVariant),
         ),
       );
@@ -548,7 +551,7 @@ class _SearchTabState extends State<SearchTab> {
       if (_classicLoading) {
         return const Center(child: CircularProgressIndicator());
       }
-      return Center(child: StateView.empty(title: '未找到匹配结果', fullScreen: false));
+      return Center(child: StateView.empty(title: tr('未找到匹配结果'), fullScreen: false));
     }
 
     return ListView(
@@ -581,13 +584,13 @@ class _SearchTabState extends State<SearchTab> {
           child: Row(
             mainAxisAlignment: MainAxisAlignment.spaceBetween,
             children: [
-              const Text('最近搜索', style: TextStyle(fontWeight: FontWeight.bold)),
+              Text(tr('最近搜索'), style: const TextStyle(fontWeight: FontWeight.bold)),
               TextButton(
                 onPressed: () async {
                   await SearchHistoryRepository.clearAll();
                   setState(() => _searchHistory = []);
                 },
-                child: const Text('清空'),
+                child: Text(tr('清空')),
               ),
             ],
           ),
@@ -647,17 +650,17 @@ class _SearchTabState extends State<SearchTab> {
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
-        _buildSectionHeader('方剂 (${items.length})', Icons.medication),
+        _buildSectionHeader('${tr('方剂')} (${items.length})', Icons.medication),
         ...showItems.map((f) => Card(
           margin: const EdgeInsets.symmetric(vertical: 3),
           child: ListTile(
             title: HighlightedText(
-              text: f.name,
+              text: term(f.name),
               query: _currentQuery,
               style: const TextStyle(fontWeight: FontWeight.bold),
             ),
             subtitle: Text(
-              '${f.meridian} · ${f.indication}',
+              '${term(f.meridian)} · ${f.indication}',
               maxLines: 2,
               overflow: TextOverflow.ellipsis,
               style: const TextStyle(fontSize: 12),
@@ -682,7 +685,7 @@ class _SearchTabState extends State<SearchTab> {
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
-        _buildSectionHeader('本草 (${items.length})', Icons.eco),
+        _buildSectionHeader('${tr('本草')} (${items.length})', Icons.eco),
         ...showItems.map((h) => Card(
           margin: const EdgeInsets.symmetric(vertical: 3),
           child: ListTile(
@@ -696,19 +699,21 @@ class _SearchTabState extends State<SearchTab> {
             ),
             title: Row(
               children: [
-                HighlightedText(
-                  text: h.name,
-                  query: _currentQuery,
-                  style: const TextStyle(fontWeight: FontWeight.bold),
+                Flexible(
+                  child: HighlightedText(
+                    text: term(h.name),
+                    query: _currentQuery,
+                    style: const TextStyle(fontWeight: FontWeight.bold),
+                  ),
                 ),
                 const SizedBox(width: 6),
                 Icon(h.natureIcon, size: 14),
               ],
             ),
             subtitle: Text(
-              '${h.flavor.isNotEmpty ? "味${h.flavor} " : ""}'
-              '${h.meridians.isNotEmpty ? "归${h.meridians.join(" ")} " : ""}'
-              '${h.category}',
+              '${h.flavor.isNotEmpty ? "${tr('味')}:${term(h.flavor)} " : ""}'
+              '${h.meridians.isNotEmpty ? "${tr('归经')}:${h.meridians.map(term).join(",")} " : ""}'
+              '${tr(h.category)}',
               style: const TextStyle(fontSize: 12),
             ),
             trailing: const Icon(Icons.chevron_right, size: 20),
@@ -913,7 +918,7 @@ class _SearchTabState extends State<SearchTab> {
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
-        _buildSectionHeader('穴位详解 (${items.length})', Icons.place),
+        _buildSectionHeader('${tr('穴位详解')} (${items.length})', Icons.place),
         ...showItems.map((a) => Card(
           margin: const EdgeInsets.symmetric(vertical: 3),
           child: ListTile(
@@ -923,12 +928,12 @@ class _SearchTabState extends State<SearchTab> {
                 color: Theme.of(context).colorScheme.tertiary),
             ),
             title: HighlightedText(
-              text: a.name,
+              text: term(a.name),
               query: _currentQuery,
               style: const TextStyle(fontWeight: FontWeight.bold),
             ),
             subtitle: Text(
-              '${a.meridian.isNotEmpty ? "${a.meridian} · " : ""}'
+              '${a.meridian.isNotEmpty ? "${term(a.meridian)} · " : ""}'
               '${a.description.isNotEmpty ? a.description : a.clinicalNotes}',
               style: const TextStyle(fontSize: 12),
               maxLines: 2,
@@ -955,7 +960,7 @@ class _SearchTabState extends State<SearchTab> {
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
-        _buildSectionHeader('经典 (${_classicResults.total})', Icons.menu_book),
+        _buildSectionHeader('${tr('经典')} (${_classicResults.total})', Icons.menu_book),
         ...showItems.map((h) => Card(
           margin: const EdgeInsets.symmetric(vertical: 3),
           child: ListTile(
@@ -968,7 +973,7 @@ class _SearchTabState extends State<SearchTab> {
               ),
             ),
             title: HighlightedText(
-              text: h.title,
+              text: term(h.title),
               query: _currentQuery,
               style: const TextStyle(fontWeight: FontWeight.bold, fontSize: 14),
             ),
@@ -977,7 +982,7 @@ class _SearchTabState extends State<SearchTab> {
               children: [
                 const SizedBox(height: 2),
                 Text(
-                  h.sourceLabel,
+                  tr(h.sourceLabel),
                   style: TextStyle(fontSize: 11, color: cs.primary),
                 ),
                 if (h.snippet.isNotEmpty)
@@ -1006,7 +1011,7 @@ class _SearchTabState extends State<SearchTab> {
       padding: const EdgeInsets.symmetric(vertical: 4),
       child: TextButton(
         onPressed: () => setState(() => _expandedSections[key] = true),
-        child: Text('展开查看全部 $total 条'),
+        child: Text(trf('展开查看全部 {0} 条', [total])),
       ),
     );
   }

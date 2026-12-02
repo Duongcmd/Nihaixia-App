@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:nihaisha_app/i18n/i18n.dart';
 import 'package:nihaisha_app/screens/solar_term_section_screen.dart';
 import 'package:nihaisha_app/services/solar_term_service.dart';
 
@@ -39,8 +40,8 @@ class SolarTermCard extends StatelessWidget {
                         Expanded(
                           child: Text(
                             info.currentTerm.isEmpty
-                                ? '节气养生'
-                                : '当前节气 · ${info.currentTerm}',
+                                ? tr('节气养生')
+                                : trf('当前节气 · {0}', [term(info.currentTerm)]),
                             style: TextStyle(
                               fontSize: 15,
                               fontWeight: FontWeight.bold,
@@ -48,28 +49,34 @@ class SolarTermCard extends StatelessWidget {
                             ),
                           ),
                         ),
-                        if (info.daysLeft > 0)
+                        if (info.daysLeft > 0) ...[
+                          const SizedBox(width: 8),
                           Text(
-                            '距${info.nextTerm} ${info.daysLeft} 天',
+                            trf('距{0} {1} 天',
+                                [term(info.nextTerm), info.daysLeft]),
                             style: TextStyle(
                               fontSize: 12,
                               color: cs.onSurfaceVariant,
                             ),
                           ),
+                        ],
                       ],
                     ),
                     const SizedBox(height: 4),
                     if (info.currentTerm.isNotEmpty &&
                         getTermApproxDate(info.currentTerm).isNotEmpty)
                       Text(
-                        '约 ${getTermApproxDate(info.currentTerm)} · 太阳黄经 ${getTermSolarLongitude(info.currentTerm)}°',
+                        trf('约 {0} · 太阳黄经 {1}°', [
+                          getTermApproxDate(info.currentTerm),
+                          getTermSolarLongitude(info.currentTerm),
+                        ]),
                         style: TextStyle(
                           fontSize: 11,
                           color: cs.onSurfaceVariant,
                         ),
                       ),
                     Text(
-                      '24 节气健康知识 · 倪师节气养生解析',
+                      tr('24 节气健康知识 · 倪师节气养生解析'),
                       style: TextStyle(
                         fontSize: 12,
                         color: cs.onSurfaceVariant,

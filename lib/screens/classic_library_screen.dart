@@ -4,6 +4,7 @@ import 'package:flutter/material.dart';
 
 import '../data/zhenjiu_lecture_index.dart';
 import '../data/classic_lecture_data.dart';
+import '../i18n/i18n.dart';
 import '../services/classic_search_service.dart';
 import 'markdown_doc_screen.dart';
 
@@ -72,7 +73,10 @@ class _ClassicLibraryScreenState extends State<ClassicLibraryScreen> {
     final q = _query.trim();
     if (q.isEmpty) return widget.lectures;
     return widget.lectures
-        .where((l) => l.name.contains(q) || _indexAssets.contains(l.asset))
+        .where((l) =>
+            l.name.contains(q) ||
+            I18n.matchesVi(l.name, q) ||
+            _indexAssets.contains(l.asset))
         .toList();
   }
 
@@ -104,7 +108,7 @@ class _ClassicLibraryScreenState extends State<ClassicLibraryScreen> {
     final cs = Theme.of(context).colorScheme;
     final lectures = _filtered;
     return Scaffold(
-      appBar: AppBar(title: Text(widget.title)),
+      appBar: AppBar(title: Text(tr(widget.title))),
       body: Column(
         children: [
           Padding(
@@ -113,7 +117,7 @@ class _ClassicLibraryScreenState extends State<ClassicLibraryScreen> {
               controller: _controller,
               decoration: InputDecoration(
                 isDense: true,
-                hintText: '搜索篇名 / 条文 / 正文…',
+                hintText: tr('搜索篇名 / 条文 / 正文…'),
                 prefixIcon: const Icon(Icons.search, size: 20),
                 suffixIcon: _controller.text.isEmpty
                     ? null
@@ -153,7 +157,7 @@ class _ClassicLibraryScreenState extends State<ClassicLibraryScreen> {
                         const SizedBox(width: 8),
                         Expanded(
                           child: Text(
-                            widget.infoText!,
+                            tr(widget.infoText!),
                             style: TextStyle(
                               fontSize: 12,
                               color: cs.onTertiaryContainer,
@@ -171,7 +175,7 @@ class _ClassicLibraryScreenState extends State<ClassicLibraryScreen> {
                     padding: const EdgeInsets.symmetric(vertical: 24),
                     child: Center(
                       child: Text(
-                        '没有匹配的篇目',
+                        tr('没有匹配的篇目'),
                         style: TextStyle(color: cs.onSurfaceVariant),
                       ),
                     ),
@@ -195,7 +199,7 @@ class _ClassicLibraryScreenState extends State<ClassicLibraryScreen> {
                         ),
                       ),
                       title: Text(
-                        l.name,
+                        term(l.name),
                         style: const TextStyle(
                           fontSize: 14,
                           fontWeight: FontWeight.w600,

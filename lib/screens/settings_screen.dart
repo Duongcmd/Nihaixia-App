@@ -1,7 +1,9 @@
 import 'package:flutter/material.dart';
 
 import '../data/settings_repository.dart';
+import '../i18n/i18n.dart';
 import '../services/llm_service.dart';
+import '../services/translation_service.dart';
 import '../services/update_service.dart';
 import '../widgets/text_scale_slider.dart';
 import 'app_dialogs.dart';
@@ -30,52 +32,118 @@ class _SettingsScreenState extends State<SettingsScreen> {
   @override
   Widget build(BuildContext context) {
     final cs = Theme.of(context).colorScheme;
-    return Scaffold(
-      appBar: AppBar(title: const Text('设置')),
-      // 监听共享设置变化，开关即时刷新（无需退出重进）。
-      body: ListenableBuilder(
-        listenable: _settings,
-        builder: (context, _) => ListView(
+    // 监听共享设置变化，标题与开关即时刷新（无需退出重进）。
+    return ListenableBuilder(
+      listenable: _settings,
+      builder: (context, _) => Scaffold(
+        appBar: AppBar(title: Text(tr('设置'))),
+        body: ListView(
           padding: const EdgeInsets.all(16),
           children: [
-            _sectionTitle('外观'),
+            _sectionTitle(tr('语言与翻译')),
+            _uiLangTile(),
+            const SizedBox(height: 12),
+            _detailTranslateTile(),
+            const Divider(height: 24),
+            _sectionTitle(tr('外观')),
             _themeModeTile(),
+            const SizedBox(height: 12),
             _fontScaleTile(),
             _solarTermTile(cs),
             const Divider(height: 24),
-            _sectionTitle('诊断'),
+            _sectionTitle(tr('诊断')),
             _genderTile(cs),
             _diagnosticLevelTile(cs),
             _autoCopyTile(cs),
             const Divider(height: 24),
-            _sectionTitle('紫微斗数排盘'),
+            _sectionTitle(tr('紫微斗数排盘')),
             _trueSolarTile(cs),
             _lateZiTile(cs, isBazi: false),
             _twelveStageTile(cs),
             const Divider(height: 24),
-            _sectionTitle('八字排盘'),
+            _sectionTitle(tr('八字排盘')),
             _lateZiTile(cs, isBazi: true),
             _twelveStageTile(cs),
             const Divider(height: 24),
-            _sectionTitle('数据管理'),
+            _sectionTitle(tr('数据管理')),
             _clearHistoryTile(cs),
             _clearLlmChatTile(cs),
+            _clearTranslationCacheTile(cs),
             _exportTile(cs),
             _clearCacheTile(cs),
             const Divider(height: 24),
             _aboutTile(cs),
             const Divider(height: 24),
-            _sectionTitle('更新'),
+            _sectionTitle(tr('更新')),
             _mirrorToggleTile(cs),
             _updateTile(cs),
             const Divider(height: 24),
-            _sectionTitle('AI 讲义问答（可选）'),
+            _sectionTitle(tr('AI 讲义问答（可选）')),
             const LlmSettingsSection(),
           ],
         ),
       ),
     );
   }
+
+  Widget _uiLangTile() => Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Text(tr('界面语言'),
+              style: const TextStyle(fontWeight: FontWeight.bold)),
+          const SizedBox(height: 8),
+          SegmentedButton<String>(
+            segments: const [
+              ButtonSegment(value: 'vi', label: Text('Tiếng Việt')),
+              ButtonSegment(value: 'bi', label: Text('Song ngữ (Việt–中)')),
+              ButtonSegment(value: 'zh', label: Text('中文')),
+            ],
+            selected: {_settings.uiLang},
+            onSelectionChanged: (s) => _settings.setUiLang(s.first),
+          ),
+        ],
+      );
+
+  Widget _detailTranslateTile() => Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Text(tr('详情页默认显示'),
+              style: const TextStyle(fontWeight: FontWeight.bold)),
+          const SizedBox(height: 4),
+          Text(
+            tr('阅读讲稿、药材、方剂、穴位、医案时的默认翻译模式（需开启下方 AI 配置）'),
+            style: const TextStyle(fontSize: 12),
+          ),
+          const SizedBox(height: 8),
+          SegmentedButton<String>(
+            segments: [
+              ButtonSegment(value: 'original', label: Text(tr('原文'))),
+              ButtonSegment(value: 'vi', label: Text(tr('译文'))),
+              ButtonSegment(value: 'bilingual', label: Text(tr('双语对照'))),
+            ],
+            selected: {_settings.detailTranslateMode},
+            onSelectionChanged: (s) =>
+                _settings.setDetailTranslateMode(s.first),
+          ),
+        ],
+      );
+
+  Widget _clearTranslationCacheTile(ColorScheme cs) => ListTile(
+        leading: Icon(Icons.g_translate, color: cs.secondary),
+        title: Text(tr('清理 AI 翻译缓存')),
+        subtitle: Text(tr('删除已缓存的段落译文，下次阅读将重新翻译')),
+        contentPadding: EdgeInsets.zero,
+        onTap: () async {
+          final count = await TranslationService.cacheCount();
+          await TranslationService.clearCache();
+          if (!mounted) return;
+          ScaffoldMessenger.of(context).showSnackBar(
+            SnackBar(
+              content: Text(trf('已清理 {0} 段翻译缓存', [count])),
+            ),
+          );
+        },
+      );
 
   Widget _sectionTitle(String t) => Padding(
         padding: const EdgeInsets.only(bottom: 8),
@@ -86,13 +154,13 @@ class _SettingsScreenState extends State<SettingsScreen> {
   Widget _themeModeTile() => Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          const Text('暗黑模式', style: TextStyle(fontWeight: FontWeight.bold)),
+          Text(tr('暗黑模式'), style: const TextStyle(fontWeight: FontWeight.bold)),
           const SizedBox(height: 8),
           SegmentedButton<ThemeMode>(
-            segments: const [
-              ButtonSegment(value: ThemeMode.system, label: Text('跟随系统')),
-              ButtonSegment(value: ThemeMode.light, label: Text('浅色')),
-              ButtonSegment(value: ThemeMode.dark, label: Text('深色')),
+            segments: [
+              ButtonSegment(value: ThemeMode.system, label: Text(tr('跟随系统'))),
+              ButtonSegment(value: ThemeMode.light, label: Text(tr('浅色'))),
+              ButtonSegment(value: ThemeMode.dark, label: Text(tr('深色'))),
             ],
             selected: {_settings.themeMode},
             onSelectionChanged: (s) => _settings.setThemeMode(s.first),
@@ -103,7 +171,7 @@ class _SettingsScreenState extends State<SettingsScreen> {
   Widget _fontScaleTile() => Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          const Text('字体大小', style: TextStyle(fontWeight: FontWeight.bold)),
+          Text(tr('字体大小'), style: const TextStyle(fontWeight: FontWeight.bold)),
           const SizedBox(height: 8),
           TextScaleSlider(
             value: _settings.textScaleFactor,
@@ -114,8 +182,8 @@ class _SettingsScreenState extends State<SettingsScreen> {
 
   Widget _solarTermTile(ColorScheme cs) => SwitchListTile(
         secondary: const Icon(Icons.spa_outlined),
-        title: const Text('知识库顶部节气卡片'),
-        subtitle: const Text('关闭后知识库首屏更清爽；节气养生仍可在「工具」里进入'),
+        title: Text(tr('知识库顶部节气卡片')),
+        subtitle: Text(tr('关闭后知识库首屏更清爽；节气养生仍可在「工具」里进入')),
         value: !_settings.hideSolarTermCard,
         onChanged: (v) => _settings.setHideSolarTermCard(!v),
         contentPadding: EdgeInsets.zero,
@@ -123,18 +191,18 @@ class _SettingsScreenState extends State<SettingsScreen> {
 
   Widget _genderTile(ColorScheme cs) => ListTile(
         leading: const Icon(Icons.person),
-        title: const Text('默认性别'),
-        subtitle: Text(_settings.defaultGender.isEmpty
+        title: Text(tr('默认性别')),
+        subtitle: Text(tr(_settings.defaultGender.isEmpty
             ? '未设置（每次询问）'
             : _settings.defaultGender == 'male'
                 ? '男'
-                : '女'),
+                : '女')),
         contentPadding: EdgeInsets.zero,
         trailing: SegmentedButton<String>(
-          segments: const [
-            ButtonSegment(value: '', label: Text('不设置')),
-            ButtonSegment(value: 'male', label: Text('男')),
-            ButtonSegment(value: 'female', label: Text('女')),
+          segments: [
+            ButtonSegment(value: '', label: Text(tr('不设置'))),
+            ButtonSegment(value: 'male', label: Text(tr('男'))),
+            ButtonSegment(value: 'female', label: Text(tr('女'))),
           ],
           selected: {_settings.defaultGender},
           onSelectionChanged: (s) => _settings.setDefaultGender(s.first),
@@ -143,14 +211,14 @@ class _SettingsScreenState extends State<SettingsScreen> {
 
   Widget _diagnosticLevelTile(ColorScheme cs) => ListTile(
         leading: const Icon(Icons.format_list_numbered),
-        title: const Text('诊断详细度'),
+        title: Text(tr('诊断详细度')),
         subtitle:
-            Text(_settings.diagnosticLevel == 'simple' ? '简单模式' : '详细模式'),
+            Text(tr(_settings.diagnosticLevel == 'simple' ? '简单模式' : '详细模式')),
         contentPadding: EdgeInsets.zero,
         trailing: SegmentedButton<String>(
-          segments: const [
-            ButtonSegment(value: 'simple', label: Text('简单')),
-            ButtonSegment(value: 'detailed', label: Text('详细')),
+          segments: [
+            ButtonSegment(value: 'simple', label: Text(tr('简单'))),
+            ButtonSegment(value: 'detailed', label: Text(tr('详细'))),
           ],
           selected: {_settings.diagnosticLevel},
           onSelectionChanged: (s) => _settings.setDiagnosticLevel(s.first),
@@ -159,8 +227,8 @@ class _SettingsScreenState extends State<SettingsScreen> {
 
   Widget _autoCopyTile(ColorScheme cs) => SwitchListTile(
         secondary: const Icon(Icons.copy),
-        title: const Text('诊断后自动复制处方'),
-        subtitle: const Text('诊断完成后自动将处方复制到剪贴板'),
+        title: Text(tr('诊断后自动复制处方')),
+        subtitle: Text(tr('诊断完成后自动将处方复制到剪贴板')),
         value: _settings.autoCopyPrescription,
         onChanged: (v) => _settings.setAutoCopyPrescription(v),
         contentPadding: EdgeInsets.zero,
@@ -168,8 +236,8 @@ class _SettingsScreenState extends State<SettingsScreen> {
 
   Widget _trueSolarTile(ColorScheme cs) => SwitchListTile(
         secondary: const Icon(Icons.wb_sunny_outlined),
-        title: const Text('真太阳时校准'),
-        subtitle: const Text('按出生地经度校正平太阳时时差'),
+        title: Text(tr('真太阳时校准')),
+        subtitle: Text(tr('按出生地经度校正平太阳时时差')),
         value: _settings.useTrueSolarTime,
         onChanged: (v) => _settings.setUseTrueSolarTime(v),
         contentPadding: EdgeInsets.zero,
@@ -178,10 +246,9 @@ class _SettingsScreenState extends State<SettingsScreen> {
   // 区分早晚子时的共享开关：八字 / 紫微共用，单一开关、默认关闭。
   Widget _lateZiTile(ColorScheme cs, {required bool isBazi}) => SwitchListTile(
         secondary: const Icon(Icons.nights_stay_outlined),
-        title: const Text('区分早晚子时'),
-        subtitle: const Text(
-            '默认关闭：子时归自然日（日柱当天）。开启后由出生时刻自动判定'
-            '晚子时（23:00–24:00，日柱当天、时柱次日）或早子时（00:00–01:00，属当日子时、日柱当天）'),
+        title: Text(tr('区分早晚子时')),
+        subtitle: Text(tr(
+            '默认关闭：子时归自然日（日柱当天）。开启后由出生时刻自动判定晚子时（23:00–24:00，日柱当天、时柱次日）或早子时（00:00–01:00，属当日子时、日柱当天）')),
         value: _settings.distinguishZiShiEnabled,
         onChanged: (v) => _settings.setDistinguishZiShiEnabled(v),
         contentPadding: EdgeInsets.zero,
@@ -190,13 +257,13 @@ class _SettingsScreenState extends State<SettingsScreen> {
   Widget _twelveStageTile(ColorScheme cs) => Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          const Text('长生十二神 · 起长生口径',
-              style: TextStyle(fontWeight: FontWeight.bold)),
+          Text(tr('长生十二神 · 起长生口径'),
+              style: const TextStyle(fontWeight: FontWeight.bold)),
           const SizedBox(height: 8),
           SegmentedButton<bool>(
-            segments: const [
-              ButtonSegment(value: true, label: Text('火土同宫')),
-              ButtonSegment(value: false, label: Text('水土同宫')),
+            segments: [
+              ButtonSegment(value: true, label: Text(tr('火土同宫'))),
+              ButtonSegment(value: false, label: Text(tr('水土同宫'))),
             ],
             selected: {_settings.fireEarthSame},
             onSelectionChanged: (s) => _settings.setFireEarthSame(s.first),
@@ -206,56 +273,56 @@ class _SettingsScreenState extends State<SettingsScreen> {
 
   Widget _clearHistoryTile(ColorScheme cs) => ListTile(
         leading: Icon(Icons.history, color: cs.error),
-        title: const Text('清除诊断历史'),
-        subtitle: const Text('删除所有诊断记录'),
+        title: Text(tr('清除诊断历史')),
+        subtitle: Text(tr('删除所有诊断记录')),
         contentPadding: EdgeInsets.zero,
         onTap: () => confirmClearHistory(context),
       );
 
   Widget _clearLlmChatTile(ColorScheme cs) => ListTile(
         leading: Icon(Icons.forum_outlined, color: cs.error),
-        title: const Text('清除问倪师AI 对话记录'),
-        subtitle: const Text('删除全部会话及对话内容'),
+        title: Text(tr('清除问倪师AI 对话记录')),
+        subtitle: Text(tr('删除全部会话及对话内容')),
         contentPadding: EdgeInsets.zero,
         onTap: () => confirmClearLlmChat(context),
       );
 
   Widget _exportTile(ColorScheme cs) => ListTile(
         leading: Icon(Icons.bookmark, color: cs.tertiary),
-        title: const Text('导出收藏'),
-        subtitle: const Text('将收藏导出为文本'),
+        title: Text(tr('导出收藏')),
+        subtitle: Text(tr('将收藏导出为文本')),
         contentPadding: EdgeInsets.zero,
         onTap: () => exportBookmarks(context),
       );
 
   Widget _clearCacheTile(ColorScheme cs) => ListTile(
         leading: Icon(Icons.cleaning_services, color: cs.secondary),
-        title: const Text('清理缓存'),
-        subtitle: const Text('清理临时文件释放空间'),
+        title: Text(tr('清理缓存')),
+        subtitle: Text(tr('清理临时文件释放空间')),
         contentPadding: EdgeInsets.zero,
         onTap: () => clearAppCache(context),
       );
 
   Widget _aboutTile(ColorScheme cs) => ListTile(
         leading: const Icon(Icons.info_outline),
-        title: const Text('关于'),
-        subtitle: const Text('版本信息与致谢'),
+        title: Text(tr('关于')),
+        subtitle: Text(tr('版本信息与致谢')),
         contentPadding: EdgeInsets.zero,
         onTap: () => showAboutPage(context),
       );
 
   Widget _updateTile(ColorScheme cs) => ListTile(
         leading: const Icon(Icons.system_update),
-        title: const Text('检测更新'),
-        subtitle: const Text('检查是否有新版本'),
+        title: Text(tr('检测更新')),
+        subtitle: Text(tr('检查是否有新版本')),
         contentPadding: EdgeInsets.zero,
         onTap: () => checkForUpdate(context),
       );
 
   Widget _mirrorToggleTile(ColorScheme cs) => SwitchListTile(
         secondary: const Icon(Icons.cloud_download_outlined),
-        title: const Text('更新镜像加速（第三方代理）'),
-        subtitle: const Text('GitHub 慢时经 ghproxy.net 中继下载更新包；默认关闭'),
+        title: Text(tr('更新镜像加速（第三方代理）')),
+        subtitle: Text(tr('GitHub 慢时经 ghproxy.net 中继下载更新包；默认关闭')),
         value: _mirrorEnabled,
         onChanged: (v) async {
           // 打开是「接受第三方中继」这一风险的显式动作，必须先确认风险告知。
@@ -410,23 +477,44 @@ class _LlmSettingsSectionState extends State<LlmSettingsSection> {
       children: [
         SwitchListTile(
           secondary: const Icon(Icons.smart_toy_outlined),
-          title: const Text('启用「问倪师AI」'),
-          subtitle: const Text(
-              '默认关闭。开启后仅在主动提问时联网，发送提问与本地讲义片段到你自己配置的端点；'
-              '不发送诊断历史、收藏或命盘数据。'),
+          title: Text(tr('启用「问倪师AI」')),
+          subtitle: Text(tr(
+              '默认关闭。开启后仅在主动提问时联网，发送提问与本地讲义片段到你自己配置的端点；不发送诊断历史、收藏或命盘数据。')),
           value: enabled,
           onChanged: (v) => _s.setLlmEnabled(v),
           contentPadding: EdgeInsets.zero,
         ),
         if (enabled) ...[
+          const SizedBox(height: 6),
+          Wrap(
+            spacing: 8,
+            runSpacing: 4,
+            children: [
+              ActionChip(
+                avatar: const Icon(Icons.auto_awesome, size: 16),
+                label: const Text('Mẫu Google Gemini (miễn phí)'),
+                onPressed: () async {
+                  _url.text =
+                      'https://generativelanguage.googleapis.com/v1beta/openai';
+                  _model.text = 'gemini-2.5-flash';
+                  await _s.setLlmBaseUrl(_url.text);
+                  await _s.setLlmModel(_model.text);
+                  if (mounted) {
+                    setState(() => _hint =
+                        'Đã điền endpoint Gemini. Hãy dán API Key từ aistudio.google.com/apikey rồi bấm Kiểm tra kết nối.');
+                  }
+                },
+              ),
+            ],
+          ),
           const SizedBox(height: 8),
           TextField(
             controller: _url,
             keyboardType: TextInputType.url,
-            decoration: const InputDecoration(
-              labelText: '接口地址（OpenAI 兼容）',
+            decoration: InputDecoration(
+              labelText: tr('接口地址（OpenAI 兼容）'),
               hintText: 'https://api.openai.com/v1',
-              border: OutlineInputBorder(),
+              border: const OutlineInputBorder(),
               isDense: true,
             ),
             onEditingComplete: _saveBasics,
@@ -450,11 +538,11 @@ class _LlmSettingsSectionState extends State<LlmSettingsSection> {
             children: [
               FilledButton.tonal(
                 onPressed: busy ? null : _fetch,
-                child: Text(_fetching ? '获取中…' : '获取模型列表'),
+                child: Text(tr(_fetching ? '获取中…' : '获取模型列表')),
               ),
               OutlinedButton(
                 onPressed: busy ? null : _test,
-                child: Text(_testing ? '测试中…' : '测试连接'),
+                child: Text(tr(_testing ? '测试中…' : '测试连接')),
               ),
               if (_hint != null)
                 Text(_hint!, style: const TextStyle(fontSize: 12)),
@@ -463,17 +551,17 @@ class _LlmSettingsSectionState extends State<LlmSettingsSection> {
           const SizedBox(height: 12),
           TextField(
             controller: _model,
-            decoration: const InputDecoration(
-              labelText: '模型名称（可手动填写）',
+            decoration: InputDecoration(
+              labelText: tr('模型名称（可手动填写）'),
               hintText: 'gpt-4o-mini',
-              border: OutlineInputBorder(),
+              border: const OutlineInputBorder(),
               isDense: true,
             ),
             onEditingComplete: () => _s.setLlmModel(_model.text),
           ),
           if (_models.isNotEmpty) ...[
             const SizedBox(height: 8),
-            Text('从已获取的模型中选择（共 ${_models.length} 个）',
+            Text(trf('从已获取的模型中选择（共 {0} 个）', [_models.length]),
                 style: const TextStyle(fontSize: 12)),
             DropdownButton<String>(
               isExpanded: true,
@@ -489,9 +577,9 @@ class _LlmSettingsSectionState extends State<LlmSettingsSection> {
             ),
           ],
           const SizedBox(height: 8),
-          const Text(
-            '密钥仅保存在本机数据库，不会上传、不写入日志。关闭开关即可完全停止联网。',
-            style: TextStyle(fontSize: 12),
+          Text(
+            tr('密钥仅保存在本机数据库，不会上传、不写入日志。关闭开关即可完全停止联网。'),
+            style: const TextStyle(fontSize: 12),
           ),
         ],
       ],

@@ -2,6 +2,8 @@ import 'package:flutter/material.dart';
 import 'package:sxwnl_spa_dart/sxwnl_spa_dart.dart' show LunarDate, AstroDateTime;
 
 import 'package:nihaisha_app/data/huangdi_siji_data.dart';
+import '../i18n/i18n.dart';
+import '../widgets/translate_controls.dart';
 
 /// 轩辕黄帝四季歌（四季诗）查询。
 ///
@@ -38,6 +40,9 @@ class _HuangdiSijiScreenState extends State<HuangdiSijiScreen> {
   String? _season;
   String? _shiChen;
   String? _error;
+  late final FieldTranslator _ft = FieldTranslator(() {
+    if (mounted) setState(() {});
+  });
 
   @override
   void initState() {
@@ -73,14 +78,27 @@ class _HuangdiSijiScreenState extends State<HuangdiSijiScreen> {
       final lunarMonth = lunar.month;
       final shiChen = _shiChenNames[_shiChenIndexOfHour(_birthHour)];
       if (!mounted) return;
+      final res = HuangdiSijiData.compute(lunarMonth, shiChen);
+      final season = HuangdiSijiData.seasonOfLunarMonth(lunarMonth);
       setState(() {
-        _result = HuangdiSijiData.compute(lunarMonth, shiChen);
-        _season = HuangdiSijiData.seasonOfLunarMonth(lunarMonth);
+        _result = res;
+        _season = season;
         _shiChen = shiChen;
       });
+      _runTranslate();
     } catch (e) {
-      if (mounted) setState(() => _error = '计算失败：$e');
+      if (mounted) setState(() => _error = '${tr('计算失败')}：$e');
     }
+  }
+
+  void _runTranslate() {
+    final res = _result;
+    if (res == null) return;
+    _ft.run([
+      res.title,
+      res.poem,
+      if (res.interpretation.isNotEmpty) res.interpretation,
+    ]);
   }
 
   @override
@@ -88,29 +106,35 @@ class _HuangdiSijiScreenState extends State<HuangdiSijiScreen> {
     final cs = Theme.of(context).colorScheme;
     if (!_ready) {
       return Scaffold(
-        appBar: AppBar(title: const Text('轩辕黄帝四季歌')),
+        appBar: AppBar(title: Text(tr('轩辕黄帝四季歌'))),
         body: const Center(child: CircularProgressIndicator()),
       );
     }
     final shiChen = _shiChenNames[_shiChenIndexOfHour(_birthHour)];
     return Scaffold(
-      appBar: AppBar(title: const Text('轩辕黄帝四季歌')),
+      appBar: AppBar(
+        title: Text(tr('轩辕黄帝四季歌')),
+        actions: [
+          TranslateModeButton(onChanged: (_) => _runTranslate()),
+        ],
+      ),
       body: ListView(
         padding: const EdgeInsets.all(16),
         children: [
-          _disclaimer(HuangdiSijiData.disclaimer, cs),
+          _disclaimer(trTokens(HuangdiSijiData.disclaimer), cs),
           const SizedBox(height: 12),
+          FieldTranslationBanner(translator: _ft, onRetry: _runTranslate),
           Card(
             clipBehavior: Clip.antiAlias,
             child: ExpansionTile(
               leading: Icon(Icons.image_outlined, color: cs.primary),
-              title: const Text(
-                '查看四季时辰定位图',
-                style: TextStyle(fontSize: 14, fontWeight: FontWeight.w600),
+              title: Text(
+                tr('查看四季时辰定位图'),
+                style: const TextStyle(fontSize: 14, fontWeight: FontWeight.w600),
               ),
-              subtitle: const Text(
-                '春/夏/秋/冬 · 十二时辰与黄帝身体部位对应',
-                style: TextStyle(fontSize: 11),
+              subtitle: Text(
+                tr('春/夏/秋/冬 · 十二时辰与黄帝身体部位对应'),
+                style: const TextStyle(fontSize: 11),
               ),
               children: [
                 Padding(
@@ -145,12 +169,12 @@ class _HuangdiSijiScreenState extends State<HuangdiSijiScreen> {
                   Row(
                     children: [
                       Expanded(
-                          child: _intDropdown('时', _birthHour, 0, 23,
+                          child: _intDropdown(tr('时'), _birthHour, 0, 23,
                               (v) => setState(() => _birthHour = v), (h) => '$h')),
                       const SizedBox(width: 8),
                       Expanded(
                           child: _intDropdown(
-                              '分',
+                              tr('分'),
                               _birthMinute,
                               0,
                               59,
@@ -163,7 +187,7 @@ class _HuangdiSijiScreenState extends State<HuangdiSijiScreen> {
                     spacing: 6,
                     crossAxisAlignment: WrapCrossAlignment.center,
                     children: [
-                      _chip('时辰', '$shiChen 时',
+                      _chip(tr('时辰'), termShort(shiChen),
                           Theme.of(context).colorScheme.primary),
                     ],
                   ),
@@ -173,7 +197,7 @@ class _HuangdiSijiScreenState extends State<HuangdiSijiScreen> {
                     child: FilledButton.icon(
                       onPressed: _compute,
                       icon: const Icon(Icons.auto_awesome),
-                      label: const Text('查询四季歌'),
+                      label: Text(tr('查询四季歌')),
                     ),
                   ),
                 ],
@@ -200,7 +224,7 @@ class _HuangdiSijiScreenState extends State<HuangdiSijiScreen> {
                     ),
                     const SizedBox(height: 8),
                     Text(
-                      '生在黄帝${_result!.part}',
+                      trf('生在黄帝{0}', [termShort(_result!.part)]),
                       style: TextStyle(
                         fontSize: 22,
                         fontWeight: FontWeight.bold,
@@ -209,7 +233,8 @@ class _HuangdiSijiScreenState extends State<HuangdiSijiScreen> {
                     ),
                     const SizedBox(height: 4),
                     Text(
-                      _result!.title,
+                      _ft.show(_result!.title),
+                      textAlign: TextAlign.center,
                       style: TextStyle(
                         fontSize: 15,
                         fontWeight: FontWeight.w600,
@@ -220,7 +245,7 @@ class _HuangdiSijiScreenState extends State<HuangdiSijiScreen> {
                       Padding(
                         padding: const EdgeInsets.only(top: 6),
                         child: Text(
-                          '（$_season · $_shiChen时）',
+                          '（${termShort(_season!)} · ${termShort(_shiChen!)}）',
                           style: TextStyle(
                             fontSize: 12,
                             color:
@@ -230,7 +255,7 @@ class _HuangdiSijiScreenState extends State<HuangdiSijiScreen> {
                       ),
                     const SizedBox(height: 12),
                     Text(
-                      _result!.poem,
+                      _ft.show(_result!.poem),
                       textAlign: TextAlign.center,
                       style: TextStyle(
                         fontSize: 14,
@@ -241,7 +266,7 @@ class _HuangdiSijiScreenState extends State<HuangdiSijiScreen> {
                     if (_result!.interpretation.isNotEmpty) ...[
                       const SizedBox(height: 12),
                       Text(
-                        _result!.interpretation,
+                        _ft.show(_result!.interpretation),
                         textAlign: TextAlign.left,
                         style: TextStyle(
                           fontSize: 12,

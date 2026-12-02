@@ -2,6 +2,7 @@ import 'dart:convert';
 import 'package:flutter/foundation.dart';
 import 'package:flutter/services.dart';
 import '../models/herb.dart';
+import '../i18n/i18n.dart';
 import 'chinese_convert.dart';
 
 class HerbRepository {
@@ -217,7 +218,9 @@ class HerbRepository {
         (h.original ?? '').toLowerCase().contains(q) ||
         h.flavor.toLowerCase().contains(q) ||
         h.category.toLowerCase().contains(q) ||
-        h.meridians.any((m) => m.toLowerCase().contains(q));
+        h.meridians.any((m) => m.toLowerCase().contains(q)) ||
+        I18n.matchesVi(h.name, query) ||
+        I18n.matchesVi(h.category, query);
   }
 
   static List<Herb> search(String query) {

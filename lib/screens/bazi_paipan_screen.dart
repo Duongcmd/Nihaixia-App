@@ -14,6 +14,8 @@ import 'package:nihaisha_app/widgets/bazi_fortune_card.dart';
 import 'package:nihaisha_app/widgets/bazi_paipan_widgets.dart';
 
 import 'package:nihaisha_app/services/classic_search_service.dart';
+import 'package:nihaisha_app/i18n/i18n.dart';
+import 'package:nihaisha_app/widgets/translate_controls.dart';
 import 'llm_ask_screen.dart';
 
 /// 八字排盘：生辰 → 四柱 + 十神 + 旬空 + 刑冲合害 + 长生十二神 + 八字详批。
@@ -77,6 +79,19 @@ class _BaZiPaipanScreenState extends State<BaZiPaipanScreen> {
   BaZiPaipan? _result;
   BaZiFortune? _fortune;
   String? _error;
+  late final FieldTranslator _ft = FieldTranslator(() {
+    if (mounted) setState(() {});
+  });
+
+  void _runTranslate() {
+    final r = _result;
+    if (r == null) return;
+    _ft.run(<String?>[r.analysis.patternDesc, r.analysis.suggestion]);
+  }
+
+  String _tx(String s) => currentDetailMode == DetailViewMode.original
+      ? trTokens(s)
+      : _ft.show(s);
 
   @override
   void initState() {
@@ -143,6 +158,7 @@ class _BaZiPaipanScreenState extends State<BaZiPaipanScreen> {
           useTrueSolarTime: _useTrueSolarTime,
         );
       });
+      _runTranslate();
     } catch (e) {
       if (mounted) setState(() => _error = '计算失败：$e');
     }
@@ -320,30 +336,31 @@ class _BaZiPaipanScreenState extends State<BaZiPaipanScreen> {
   Widget build(BuildContext context) {
     final cs = Theme.of(context).colorScheme;
     return Scaffold(
-      appBar: AppBar(title: const Text('八字排盘'), actions: [
-    if (_result != null) ...[
-      IconButton(
-        icon: const Icon(Icons.forum_outlined),
-        tooltip: '请倪师解读此盘',
-        onPressed: _askNishi,
-      ),
-      IconButton(
-        icon: const Icon(Icons.image_outlined),
-        tooltip: '存图 / 分享长图',
-        onPressed: _exportImage,
-      ),
-      IconButton(
-        icon: const Icon(Icons.copy_outlined),
-        tooltip: '复制排盘文本',
-        onPressed: _copyShareText,
-      ),
-      IconButton(
-        icon: const Icon(Icons.share_outlined),
-        tooltip: '分享',
-        onPressed: _shareResult,
-      ),
-    ],
-  ]),
+      appBar: AppBar(title: Text(tr('八字排盘')), actions: [
+        if (_result != null) ...[
+          TranslateModeButton(onChanged: (_) => _runTranslate()),
+          IconButton(
+            icon: const Icon(Icons.forum_outlined),
+            tooltip: tr('请倪师解读此盘'),
+            onPressed: _askNishi,
+          ),
+          IconButton(
+            icon: const Icon(Icons.image_outlined),
+            tooltip: tr('存图 / 分享长图'),
+            onPressed: _exportImage,
+          ),
+          IconButton(
+            icon: const Icon(Icons.copy_outlined),
+            tooltip: tr('复制排盘文本'),
+            onPressed: _copyShareText,
+          ),
+          IconButton(
+            icon: const Icon(Icons.share_outlined),
+            tooltip: tr('分享'),
+            onPressed: _shareResult,
+          ),
+        ],
+      ]),
       body: ListView(
         padding: const EdgeInsets.all(16),
         children: [
@@ -367,20 +384,20 @@ class _BaZiPaipanScreenState extends State<BaZiPaipanScreen> {
           ),
           if (_result != null) ...[
             const SizedBox(height: 12),
+            FieldTranslationBanner(translator: _ft, onRetry: _runTranslate),
             Text(
-              '出生农历：${_result!.lunarText}',
+              '${tr("出生农历")}：${trTokens(_result!.lunarText, compact: true)}',
               style: TextStyle(fontSize: 12, color: cs.onSurfaceVariant),
             ),
             const SizedBox(height: 8),
             BaZiFourPillarsCard(result: _result!),
             const SizedBox(height: 12),
-            // 添加到命盘库（与紫微排盘共用命盘库；Material 图标，无 emoji）
             SizedBox(
               width: double.infinity,
               child: OutlinedButton.icon(
                 onPressed: _saveToLibrary,
                 icon: const Icon(Icons.bookmark_add_outlined),
-                label: const Text('添加到命盘库'),
+                label: Text(tr('添加到命盘库')),
               ),
             ),
             const SizedBox(height: 12),
@@ -392,7 +409,7 @@ class _BaZiPaipanScreenState extends State<BaZiPaipanScreen> {
             const SizedBox(height: 12),
             BaZiTwelveStagesCard(result: _result!),
             const SizedBox(height: 12),
-            BaZiAnalysisCard(analysis: _result!.analysis),
+            BaZiAnalysisCard(analysis: _result!.analysis, textTransform: _tx),
           ],
           if (_error != null)
             Padding(
@@ -417,8 +434,7 @@ class _BaZiPaipanScreenState extends State<BaZiPaipanScreen> {
           const SizedBox(width: 8),
           Expanded(
             child: Text(
-              '八字排盘依传统子平法推算，属民俗文化参考，非医疗建议；'
-              '长生十二神口径可在下方切换。',
+              tr('八字排盘依传统子平法推算，属民俗文化参考，非医疗建议；长生十二神口径可在下方切换。'),
               style: TextStyle(fontSize: 12, color: cs.onTertiaryContainer),
             ),
           ),
@@ -436,16 +452,16 @@ class _BaZiPaipanScreenState extends State<BaZiPaipanScreen> {
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
-            const Text(
-              '生辰信息',
-              style: TextStyle(fontSize: 16, fontWeight: FontWeight.bold),
+            Text(
+              tr('生辰信息'),
+              style: const TextStyle(fontSize: 16, fontWeight: FontWeight.bold),
             ),
             const SizedBox(height: 12),
             Row(
               children: [
                 Expanded(
                   child: _Dropdown(
-                    label: '年',
+                    label: tr('年'),
                     value: _year,
                     items: [
                       for (int y = 1920; y <= DateTime.now().year; y++)
@@ -460,7 +476,7 @@ class _BaZiPaipanScreenState extends State<BaZiPaipanScreen> {
                 const SizedBox(width: 8),
                 Expanded(
                   child: _Dropdown(
-                    label: '月',
+                    label: tr('月'),
                     value: _month,
                     items: [
                       for (int m = 1; m <= 12; m++)
@@ -475,7 +491,7 @@ class _BaZiPaipanScreenState extends State<BaZiPaipanScreen> {
                 const SizedBox(width: 8),
                 Expanded(
                   child: _Dropdown(
-                    label: '日',
+                    label: tr('日'),
                     value: _day,
                     items: [
                       for (int d = 1; d <= _daysInMonth(_year, _month); d++)
@@ -498,7 +514,7 @@ class _BaZiPaipanScreenState extends State<BaZiPaipanScreen> {
                         children: [
                           Expanded(
                             child: _Dropdown(
-                              label: '时',
+                              label: tr('时'),
                               value: _birthHour,
                               items: [
                                 for (int h = 0; h <= 23; h++)
@@ -507,8 +523,8 @@ class _BaZiPaipanScreenState extends State<BaZiPaipanScreen> {
                                     child: Text(
                                       h == 23
                                           ? (_distinguishZiShi
-                                              ? '23(晚子时)'
-                                              : '23(子时)')
+                                              ? '23(${termShort("晚子时")})'
+                                              : '23(${termShort("子时")})')
                                           : '$h',
                                     ),
                                   ),
@@ -520,7 +536,7 @@ class _BaZiPaipanScreenState extends State<BaZiPaipanScreen> {
                           const SizedBox(width: 6),
                           Expanded(
                             child: _Dropdown(
-                              label: '分',
+                              label: tr('分'),
                               value: _birthMinute,
                               items: [
                                 for (int m = 0; m <= 59; m++)
@@ -542,8 +558,8 @@ class _BaZiPaipanScreenState extends State<BaZiPaipanScreen> {
                         crossAxisAlignment: WrapCrossAlignment.center,
                         children: [
                           _chip(
-                            '时辰',
-                            '${_shiChen[shiChenIndex].$1} '
+                            tr('时辰'),
+                            '${termShort(_shiChen[shiChenIndex].$1)} '
                             '(${_shiChen[shiChenIndex].$3})',
                             cs.primary,
                           ),
@@ -555,9 +571,9 @@ class _BaZiPaipanScreenState extends State<BaZiPaipanScreen> {
                 const SizedBox(width: 8),
                 Expanded(
                   child: SegmentedButton<bool>(
-                    segments: const [
-                      ButtonSegment(value: true, label: Text('男')),
-                      ButtonSegment(value: false, label: Text('女')),
+                    segments: [
+                      ButtonSegment(value: true, label: Text(tr('男'))),
+                      ButtonSegment(value: false, label: Text(tr('女'))),
                     ],
                     selected: {_isMale},
                     onSelectionChanged: (s) =>
@@ -568,14 +584,14 @@ class _BaZiPaipanScreenState extends State<BaZiPaipanScreen> {
             ),
             const SizedBox(height: 12),
             SegmentedButton<bool>(
-              segments: const [
+              segments: [
                 ButtonSegment(
                   value: true,
-                  label: Text('火土同宫'),
+                  label: Text(tr('火土同宫')),
                 ),
                 ButtonSegment(
                   value: false,
-                  label: Text('水土同宫'),
+                  label: Text(tr('水土同宫')),
                 ),
               ],
               selected: {_fireEarthSame},
@@ -588,14 +604,12 @@ class _BaZiPaipanScreenState extends State<BaZiPaipanScreen> {
             SwitchListTile(
               dense: true,
               contentPadding: EdgeInsets.zero,
-              title: const Text(
-                '区分早晚子时',
-                style: TextStyle(fontSize: 12),
+              title: Text(
+                tr('区分早晚子时'),
+                style: const TextStyle(fontSize: 12),
               ),
               subtitle: Text(
-                '默认关闭：子时归自然日（日柱当天、时柱当日子时）。'
-                '开启后 23:00–24:00 算晚子时（日柱当天、时柱次日子时），'
-                '00:00–01:00 算早子时（属当日子时、日柱当天）。仅影响子时生人。',
+                tr('默认关闭：子时归自然日（日柱当天、时柱当日子时）。开启后 23:00–24:00 算晚子时（日柱当天、时柱次日子时），00:00–01:00 算早子时（属当日子时、日柱当天）。仅影响子时生人。'),
                 style: TextStyle(fontSize: 10, color: cs.onSurfaceVariant),
               ),
               value: _distinguishZiShi,
@@ -608,12 +622,12 @@ class _BaZiPaipanScreenState extends State<BaZiPaipanScreen> {
             SwitchListTile(
               dense: true,
               contentPadding: EdgeInsets.zero,
-              title: const Text(
-                '真太阳时校准',
-                style: TextStyle(fontSize: 12),
+              title: Text(
+                tr('真太阳时校准'),
+                style: const TextStyle(fontSize: 12),
               ),
               subtitle: Text(
-                '按出生地经度校正平太阳时时差，专业排盘默认开启',
+                tr('按出生地经度校正平太阳时时差，专业排盘默认开启'),
                 style: TextStyle(fontSize: 10, color: cs.onSurfaceVariant),
               ),
               value: _useTrueSolarTime,
@@ -624,7 +638,7 @@ class _BaZiPaipanScreenState extends State<BaZiPaipanScreen> {
             ),
             const SizedBox(height: 4),
             Text(
-              '长生十二神口径：火土同宫为现代子平主流；水土同宫见于部分古籍 / 纳音派。',
+              tr('长生十二神口径：火土同宫为现代子平主流；水土同宫见于部分古籍 / 纳音派。'),
               style: TextStyle(fontSize: 11, color: cs.onSurfaceVariant),
             ),
             const SizedBox(height: 16),
@@ -633,7 +647,7 @@ class _BaZiPaipanScreenState extends State<BaZiPaipanScreen> {
               child: FilledButton.icon(
                 onPressed: _compute,
                 icon: const Icon(Icons.auto_awesome),
-                label: const Text('排八字'),
+                label: Text(tr('排八字')),
               ),
             ),
           ],
@@ -699,12 +713,12 @@ class _SaveNameDialogState extends State<_SaveNameDialog> {
   @override
   Widget build(BuildContext context) {
     return AlertDialog(
-      title: const Text('添加到命盘库'),
+      title: Text(tr('添加到命盘库')),
       content: TextField(
         controller: _controller,
-        decoration: const InputDecoration(
-          labelText: '命盘名称',
-          border: OutlineInputBorder(),
+        decoration: InputDecoration(
+          labelText: tr('命盘名称'),
+          border: const OutlineInputBorder(),
         ),
         autofocus: true,
         textInputAction: TextInputAction.done,
@@ -712,14 +726,14 @@ class _SaveNameDialogState extends State<_SaveNameDialog> {
       actions: [
         TextButton(
           onPressed: () => Navigator.pop(context),
-          child: const Text('取消'),
+          child: Text(tr('取消')),
         ),
         FilledButton(
           onPressed: () {
             final v = _controller.text.trim();
             Navigator.pop(context, v.isEmpty ? widget.defaultName : v);
           },
-          child: const Text('保存'),
+          child: Text(tr('保存')),
         ),
       ],
     );

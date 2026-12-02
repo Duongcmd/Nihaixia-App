@@ -2,6 +2,7 @@ import 'dart:convert';
 import 'package:flutter/foundation.dart';
 import 'package:flutter/services.dart';
 import '../models/acupoint_detail.dart';
+import '../i18n/i18n.dart';
 import 'meridian_order.dart';
 
 class AcupointRepository {
@@ -189,7 +190,9 @@ class AcupointRepository {
           a.meridian.toLowerCase().contains(q) ||
           a.description.toLowerCase().contains(q) ||
           a.location.toLowerCase().contains(q) ||
-          a.clinicalNotes.toLowerCase().contains(q)) {
+          a.clinicalNotes.toLowerCase().contains(q) ||
+          I18n.matchesVi(a.name, query) ||
+          I18n.matchesVi(a.meridian, query)) {
         return true;
       }
       // 次键 meridians：按奇经名搜索也能命中其交会穴（多脉穴忠实出现在所有所属脉，

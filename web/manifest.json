@@ -1,11 +1,11 @@
 {
-    "name": "汉唐中医 · 倪海厦六经辨证",
-    "short_name": "汉唐中医",
+    "name": "Hán Đường Trung Y · Lục kinh biện chứng (汉唐中医)",
+    "short_name": "Hán Đường Trung Y",
     "start_url": ".",
     "display": "standalone",
     "background_color": "#FDFBF7",
     "theme_color": "#8B4513",
-    "description": "倪海厦六经辨证中医诊断助手：经方方剂、药材、针灸、古籍讲稿与辨证推演，纯离线，仅供学习参考。",
+    "description": "Trợ lý Đông y lục kinh biện chứng Nghê Hải Hạ: kinh phương, bản thảo, châm cứu, kinh điển & luận trị (chỉ tham khảo học tập).",
     "orientation": "portrait-primary",
     "prefer_related_applications": false,
     "icons": [

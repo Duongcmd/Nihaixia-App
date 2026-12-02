@@ -3,6 +3,8 @@ import '../models/herb.dart';
 import '../theme/app_colors.dart';
 import '../models/bookmark.dart';
 import '../widgets/traditional_toggle_button.dart';
+import '../widgets/translate_controls.dart';
+import '../i18n/i18n.dart';
 import '../data/traditional_display.dart';
 import '../data/formula_repository.dart';
 import '../data/herb_repository.dart';
@@ -28,6 +30,9 @@ class _HerbDetailScreenState extends State<HerbDetailScreen> {
   /// 繁体显示：内容字段进页时一次性转换并缓存（关开关则空表，渲染原样）。
   /// ponytail: 翻开关后需重进本页生效，与阅读页一致，不做逐帧转换。
   Map<String, String> _tc = {};
+  late final FieldTranslator _ft = FieldTranslator(() {
+    if (mounted) setState(() {});
+  });
   List<MedicalCase> _relatedCases = const [];
   bool _casesReady = false;
   List<CriticalIllness> _relatedCritical = const [];
@@ -36,8 +41,22 @@ class _HerbDetailScreenState extends State<HerbDetailScreen> {
   void initState() {
     super.initState();
     _loadTraditional();
+    _runTranslate();
     _checkBookmark();
     _loadBacklinks();
+  }
+
+  List<String?> _translatableFields() {
+    final h = widget.herb;
+    return <String?>[
+      h.nature, h.action, h.original, h.niNote, h.rongchuan,
+      h.dosage, h.contraindication, h.clinicalNotes, h.historicalNotes,
+      ...h.herbComparisons,
+    ];
+  }
+
+  void _runTranslate() {
+    _ft.run(_translatableFields());
   }
 
   Future<void> _loadTraditional() async {
@@ -46,17 +65,18 @@ class _HerbDetailScreenState extends State<HerbDetailScreen> {
       if (_tc.isNotEmpty && mounted) setState(() => _tc = {});
       return;
     }
-    final h = widget.herb;
-    final m = await trTexts(<String?>[
-      h.nature, h.action, h.original, h.niNote, h.rongchuan,
-      h.dosage, h.contraindication, h.clinicalNotes, h.historicalNotes,
-      ...h.herbComparisons,
-    ]);
+    final m = await trTexts(_translatableFields());
     if (mounted && m.isNotEmpty) setState(() => _tc = m);
   }
 
-  /// 内容文本取繁体（无缓存则原样）。
-  String _t(String? s) => s == null ? '' : (_tc[s] ?? s);
+  /// 内容文本取繁体 / 译文（无缓存则原样）。
+  String _t(String? s) {
+    if (s == null || s.isEmpty) return '';
+    if (currentDetailMode != DetailViewMode.original) {
+      return _ft.show(s);
+    }
+    return _tc[s] ?? s;
+  }
 
   void _checkBookmark() async {
     final db = DatabaseHelper.instance;
@@ -107,7 +127,7 @@ class _HerbDetailScreenState extends State<HerbDetailScreen> {
     if (mounted) {
       ScaffoldMessenger.of(context).showSnackBar(
         SnackBar(
-          content: Text(_isBookmarked ? '已收藏' : '已取消收藏'),
+          content: Text(tr(_isBookmarked ? '已收藏' : '已取消收藏')),
         ),
       );
     }
@@ -132,8 +152,9 @@ class _HerbDetailScreenState extends State<HerbDetailScreen> {
 
     return Scaffold(
       appBar: AppBar(
-        title: Text(herb.name),
+        title: Text(term(herb.name)),
         actions: [
+          TranslateModeButton(onChanged: (_) => _runTranslate()),
           TraditionalToggleButton(
             onChanged: () {
               _loadTraditional();
@@ -155,7 +176,7 @@ class _HerbDetailScreenState extends State<HerbDetailScreen> {
                   Icon(herb.natureIcon, size: 18),
                   const SizedBox(width: 4),
                   Text(
-                    herb.natureCategory,
+                    term(herb.natureCategory),
                     style: const TextStyle(fontSize: 16),
                   ),
                 ],
@@ -167,6 +188,7 @@ class _HerbDetailScreenState extends State<HerbDetailScreen> {
       body: ListView(
         padding: const EdgeInsets.all(16),
         children: [
+          FieldTranslationBanner(translator: _ft, onRetry: _runTranslate),
           // Header: name + category + flavor
           Card(
             child: Padding(
@@ -175,17 +197,24 @@ class _HerbDetailScreenState extends State<HerbDetailScreen> {
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
                   Text(
-                    herb.name,
+                    term(herb.name),
                     style: const TextStyle(
                         fontSize: 20, fontWeight: FontWeight.bold),
                   ),
+                  if (!I18n.isZh && !I18n.isBilingual) ...[
+                    const SizedBox(height: 2),
+                    Text(
+                      herb.name,
+                      style: TextStyle(fontSize: 13, color: cs.onSurfaceVariant),
+                    ),
+                  ],
                   const SizedBox(height: 8),
                   Wrap(
                     spacing: 8,
                     runSpacing: 4,
                     children: [
                       Chip(
-                        label: Text(herb.category),
+                        label: Text(tr(herb.category)),
                         backgroundColor: cs.primaryContainer,
                         labelStyle: TextStyle(color: cs.onPrimaryContainer),
                         materialTapTargetSize:
@@ -194,7 +223,7 @@ class _HerbDetailScreenState extends State<HerbDetailScreen> {
                       ),
                       if (herb.flavor.isNotEmpty)
                         Chip(
-                          label: Text('味${herb.flavor}'),
+                          label: Text('${tr('味')}: ${term(herb.flavor)}'),
                           backgroundColor: cs.secondaryContainer,
                           labelStyle:
                               TextStyle(color: cs.onSecondaryContainer),
@@ -204,7 +233,8 @@ class _HerbDetailScreenState extends State<HerbDetailScreen> {
                         ),
                       if (herb.meridians.isNotEmpty)
                         Chip(
-                          label: Text('归经: ${herb.meridians.join(" ")}'),
+                          label: Text(
+                              '${tr('归经')}: ${herb.meridians.map(term).join(", ")}'),
                           backgroundColor: cs.tertiaryContainer,
                           labelStyle:
                               TextStyle(color: cs.onTertiaryContainer),
@@ -220,24 +250,24 @@ class _HerbDetailScreenState extends State<HerbDetailScreen> {
           ),
 
           // 性味
-          if (herb.nature != null) _buildSection('性味', _t(herb.nature), cs),
+          if (herb.nature != null) _buildSection(tr('性味'), _t(herb.nature), cs),
 
           // 主治
-          if (herb.action != null) _buildSection('主治', _t(herb.action), cs),
+          if (herb.action != null) _buildSection(tr('主治'), _t(herb.action), cs),
 
           // 本经原文
           if (herb.original != null)
-            _buildSection('本经原文', _t(herb.original), cs),
+            _buildSection(tr('本经原文'), _t(herb.original), cs),
 
           // 倪注
-          if (herb.niNote != null) _buildSection('倪注', _t(herb.niNote), cs),
+          if (herb.niNote != null) _buildSection(tr('倪注'), _t(herb.niNote), cs),
 
           // 容川注
           if (herb.rongchuan != null)
-            _buildSection('容川注', _t(herb.rongchuan), cs),
+            _buildSection(tr('容川注'), _t(herb.rongchuan), cs),
 
           // 用量
-          if (herb.dosage != null) _buildSection('用量', _t(herb.dosage), cs),
+          if (herb.dosage != null) _buildSection(tr('用量'), _t(herb.dosage), cs),
 
           // 禁忌
           if (herb.contraindication != null)
@@ -255,7 +285,7 @@ class _HerbDetailScreenState extends State<HerbDetailScreen> {
                             color: cs.onErrorContainer),
                         const SizedBox(width: 8),
                         Text(
-                          '禁忌',
+                          tr('禁忌'),
                           style: TextStyle(
                             fontSize: 16,
                             fontWeight: FontWeight.bold,
@@ -293,7 +323,7 @@ class _HerbDetailScreenState extends State<HerbDetailScreen> {
                             color: cs.onTertiaryContainer),
                         const SizedBox(width: 8),
                         Text(
-                          '倪师临床口述',
+                          tr('倪师临床口述'),
                           style: TextStyle(
                             fontSize: 16,
                             fontWeight: FontWeight.bold,
@@ -331,7 +361,7 @@ class _HerbDetailScreenState extends State<HerbDetailScreen> {
                             color: cs.onSurfaceVariant),
                         const SizedBox(width: 8),
                         Text(
-                          '历代医家注释',
+                          tr('历代医家注释'),
                           style: TextStyle(
                             fontSize: 16,
                             fontWeight: FontWeight.bold,
@@ -369,7 +399,7 @@ class _HerbDetailScreenState extends State<HerbDetailScreen> {
                             color: cs.primary),
                         const SizedBox(width: 8),
                         Text(
-                          '药物比较',
+                          tr('药物比较'),
                           style: TextStyle(
                             fontSize: 16,
                             fontWeight: FontWeight.bold,
@@ -407,7 +437,7 @@ class _HerbDetailScreenState extends State<HerbDetailScreen> {
                   _entryButton(
                     context,
                     icon: Icons.article_outlined,
-                    label: '关联医案',
+                    label: tr('关联医案'),
                     count: _casesReady ? _relatedCases.length : null,
                     onTap: () => Navigator.push(
                       context,
@@ -420,7 +450,7 @@ class _HerbDetailScreenState extends State<HerbDetailScreen> {
                   _entryButton(
                     context,
                     icon: Icons.menu_book,
-                    label: '关联闭门课',
+                    label: tr('关联闭门课'),
                     count: _relatedCritical.length,
                     onTap: () => Navigator.push(
                       context,
@@ -433,7 +463,7 @@ class _HerbDetailScreenState extends State<HerbDetailScreen> {
                   _entryButton(
                     context,
                     icon: Icons.medication,
-                    label: '含此药方剂',
+                    label: tr('含此药方剂'),
                     count: relatedFormulas.length,
                     onTap: () => Navigator.push(
                       context,
@@ -462,9 +492,9 @@ class _HerbDetailScreenState extends State<HerbDetailScreen> {
           margin: const EdgeInsets.only(bottom: 12),
           child: ListTile(
             leading: Icon(Icons.menu_book_outlined, color: colorScheme.primary),
-            title: const Text('讲义讲解', style: TextStyle(fontSize: 15)),
+            title: Text(tr('讲义讲解'), style: const TextStyle(fontSize: 15)),
             subtitle: Text(
-              '倪师本草讲稿中 ${hits.length} 篇提及本药',
+              trf('倪师本草讲稿中 {0} 篇提及本药', [hits.length]),
               style: const TextStyle(fontSize: 12),
             ),
             trailing: const Icon(Icons.chevron_right),
@@ -558,7 +588,7 @@ class _HerbDetailScreenState extends State<HerbDetailScreen> {
               Text(label, style: const TextStyle(fontSize: 12)),
               const SizedBox(height: 2),
               Text(
-                count == null ? '…' : '$count 条',
+                count == null ? '…' : trf('{0} 条', [count]),
                 style:
                     TextStyle(fontSize: 11, color: cs.onSurfaceVariant),
               ),

@@ -3,6 +3,7 @@ import 'package:flutter/material.dart';
 import 'package:nihaisha_app/data/settings_repository.dart';
 import 'package:nihaisha_app/data/shousheng_data.dart';
 import 'package:nihaisha_app/services/bazi_service.dart' show computeBaZiPaipan;
+import '../i18n/i18n.dart';
 
 /// 受生债查询（禄库受生经 / 五斗金章受生经）。
 ///
@@ -75,7 +76,7 @@ class _ShoushengDebtScreenState extends State<ShoushengDebtScreen> {
         }
       });
     } catch (e) {
-      if (mounted) setState(() => _error = '计算失败：$e');
+      if (mounted) setState(() => _error = '${tr('计算失败')}：$e');
     }
   }
 
@@ -84,25 +85,25 @@ class _ShoushengDebtScreenState extends State<ShoushengDebtScreen> {
     final cs = Theme.of(context).colorScheme;
     if (!_ready) {
       return Scaffold(
-        appBar: AppBar(title: const Text('受生债查询')),
+        appBar: AppBar(title: Text(tr('受生债查询'))),
         body: const Center(child: CircularProgressIndicator()),
       );
     }
     return Scaffold(
-      appBar: AppBar(title: const Text('受生债查询')),
+      appBar: AppBar(title: Text(tr('受生债查询'))),
       body: ListView(
         padding: const EdgeInsets.all(16),
         children: [
           _disclaimer(
-              _isLuku
+              trTokens(_isLuku
                   ? ShoushengData.lukuDisclaimer
-                  : ShoushengData.wudouDisclaimer,
+                  : ShoushengData.wudouDisclaimer),
               cs),
           const SizedBox(height: 12),
           SegmentedButton<bool>(
-            segments: const [
-              ButtonSegment(value: true, label: Text('禄库受生经')),
-              ButtonSegment(value: false, label: Text('五斗金章受生经')),
+            segments: [
+              ButtonSegment(value: true, label: Text(tr('禄库受生经'))),
+              ButtonSegment(value: false, label: Text(tr('五斗金章受生经'))),
             ],
             selected: {_isLuku},
             onSelectionChanged: (s) =>
@@ -126,15 +127,15 @@ class _ShoushengDebtScreenState extends State<ShoushengDebtScreen> {
                   const SizedBox(height: 8),
                   Row(
                     children: [
-                      Expanded(child: _intDropdown('时', _birthHour, 0, 23,
+                      Expanded(child: _intDropdown(tr('时'), _birthHour, 0, 23,
                           (v) => setState(() => _birthHour = v), (h) {
                         if (h == 23) {
-                          return _distinguishZiShi ? '23(晚子时)' : '23(子时)';
+                          return _distinguishZiShi ? '23 (${tr('晚子时')})' : '23 (${tr('子时')})';
                         }
                         return '$h';
                       })),
                       const SizedBox(width: 8),
-                      Expanded(child: _intDropdown('分', _birthMinute, 0, 59,
+                      Expanded(child: _intDropdown(tr('分'), _birthMinute, 0, 59,
                           (v) => setState(() => _birthMinute = v),
                           (m) => m.toString().padLeft(2, '0'))),
                     ],
@@ -143,7 +144,7 @@ class _ShoushengDebtScreenState extends State<ShoushengDebtScreen> {
                   SwitchListTile(
                     dense: true,
                     contentPadding: EdgeInsets.zero,
-                    title: const Text('真太阳时校准', style: TextStyle(fontSize: 12)),
+                    title: Text(tr('真太阳时校准'), style: const TextStyle(fontSize: 12)),
                     value: _useTrueSolarTime,
                     onChanged: (v) {
                       setState(() => _useTrueSolarTime = v);
@@ -154,7 +155,7 @@ class _ShoushengDebtScreenState extends State<ShoushengDebtScreen> {
                     dense: true,
                     contentPadding: EdgeInsets.zero,
                     title:
-                        const Text('区分早晚子时', style: TextStyle(fontSize: 12)),
+                        Text(tr('区分早晚子时'), style: const TextStyle(fontSize: 12)),
                     value: _distinguishZiShi,
                     onChanged: (v) {
                       setState(() => _distinguishZiShi = v);
@@ -167,7 +168,7 @@ class _ShoushengDebtScreenState extends State<ShoushengDebtScreen> {
                     child: FilledButton.icon(
                       onPressed: _compute,
                       icon: const Icon(Icons.auto_awesome),
-                      label: const Text('查询受生债'),
+                      label: Text(tr('查询受生债')),
                     ),
                   ),
                 ],
@@ -192,18 +193,18 @@ class _ShoushengDebtScreenState extends State<ShoushengDebtScreen> {
     return Column(
       children: [
         const SizedBox(height: 12),
-        _resultCard('禄库曹官', [
-          _row('生肖', '${y['zodiac_name']}（${y['zodiac']}）'),
-          _row('所属库', '第${w['ku_no']}库'),
-          _row('曹官姓氏', '${w['official_surname']}'),
-          _row('欠受生钱', '${w['guan']} 贯'),
-          if (w['label'] != null) _row('经文', '${w['label']}'),
+        _resultCard(tr('禄库曹官'), [
+          _row(tr('生肖'), '${termShort('${y['zodiac_name']}')}（${termShort('${y['zodiac']}')}）'),
+          _row(tr('所属库'), trf('第{0}库', [w['ku_no']])),
+          _row(tr('曹官姓氏'), trTokens('${w['official_surname']}')),
+          _row(tr('欠受生钱'), trf('{0} 贯', [w['guan']])),
+          if (w['label'] != null) _row(tr('经文'), trTokens('${w['label']}')),
         ], cs),
         const SizedBox(height: 12),
-        _resultCard('本命元辰', [
-          _row('元辰姓名', '${y['yuanchen']}'),
-          _row('所许钱', '${y['guan']} 贯'),
-          if (y['label'] != null) _row('经文', '${y['label']}'),
+        _resultCard(tr('本命元辰'), [
+          _row(tr('元辰姓名'), trTokens('${y['yuanchen']}')),
+          _row(tr('所许钱'), trf('{0} 贯', [y['guan']])),
+          if (y['label'] != null) _row(tr('经文'), trTokens('${y['label']}')),
         ], cs),
       ],
     );
@@ -215,23 +216,23 @@ class _ShoushengDebtScreenState extends State<ShoushengDebtScreen> {
     return Column(
       children: [
         const SizedBox(height: 12),
-        _resultCard('五斗本命钱', [
-          _row('归属', '${f['dou']}（${f['stem_group']}）'),
-          _row('气数', '${f['qi']}'),
-          _row('曾许本命银钱', '${f['guan']} 贯'),
-          if (f['label'] != null) _row('经文', '${f['label']}'),
+        _resultCard(tr('五斗本命钱'), [
+          _row(tr('归属'), '${trTokens('${f['dou']}')}（${trTokens('${f['stem_group']}')}）'),
+          _row(tr('气数'), trTokens('${f['qi']}')),
+          _row(tr('曾许本命银钱'), trf('{0} 贯', [f['guan']])),
+          if (f['label'] != null) _row(tr('经文'), trTokens('${f['label']}')),
         ], cs),
         const SizedBox(height: 12),
-        _resultCard('十二库神', [
-          _row('地支', '${k['branch']}（${k['zodiac_name']}）'),
-          _row('库序', '第${k['ku_no']}库'),
-          _row('三合局', '${k['sanhe_group']}'),
-          if (k['label'] != null) _row('经文', '${k['label']}'),
+        _resultCard(tr('十二库神'), [
+          _row(tr('地支'), '${termShort('${k['branch']}')}（${termShort('${k['zodiac_name']}')}）'),
+          _row(tr('库序'), trf('第{0}库', [k['ku_no']])),
+          _row(tr('三合局'), trTokens('${k['sanhe_group']}')),
+          if (k['label'] != null) _row(tr('经文'), trTokens('${k['label']}')),
         ], cs),
         if (ShoushengData.wudouNote.isNotEmpty)
           Padding(
             padding: const EdgeInsets.only(top: 12),
-            child: _disclaimer(ShoushengData.wudouNote, cs),
+            child: _disclaimer(trTokens(ShoushengData.wudouNote), cs),
           ),
       ],
     );

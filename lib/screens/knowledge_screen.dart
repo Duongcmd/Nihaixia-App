@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import '../data/formula_repository.dart';
 import '../data/herb_repository.dart';
 import '../data/settings_repository.dart';
+import '../i18n/i18n.dart';
 import '../engine/diagnostic_rules.dart';
 import '../models/formula.dart';
 import '../models/herb.dart';
@@ -76,7 +77,7 @@ class _KnowledgeScreenState extends State<KnowledgeScreen>
               foregroundColor: Theme.of(context).colorScheme.onSurface,
             ),
             icon: const Icon(Icons.smart_toy_outlined, size: 18),
-            label: const Text('问倪师AI'),
+            label: Text(tr('问倪师AI')),
             onPressed: () => Navigator.push(
               context,
               MaterialPageRoute(builder: (_) => const LlmAskScreen()),
@@ -114,12 +115,13 @@ class _KnowledgeScreenState extends State<KnowledgeScreen>
 
     return Scaffold(
       appBar: AppBar(
-        title: const Text('知识库'),
+        title: Text(tr('知识库')),
         actions: [_aiAction()],
         bottom: TabBar(
           controller: _tabController,
+          isScrollable: true,
           tabs: [
-            for (final t in _tabs) Tab(text: t.label, icon: Icon(t.icon)),
+            for (final t in _tabs) Tab(text: tr(t.label), icon: Icon(t.icon)),
           ],
         ),
       ),
@@ -141,11 +143,11 @@ class _KnowledgeScreenState extends State<KnowledgeScreen>
   Widget _buildWide(BuildContext context) {
     final cs = Theme.of(context).colorScheme;
     return Scaffold(
-      appBar: AppBar(title: const Text('知识库'), actions: [_aiAction()]),
+      appBar: AppBar(title: Text(tr('知识库')), actions: [_aiAction()]),
       body: Row(
         children: [
           Container(
-            width: 176,
+            width: 210,
             decoration: BoxDecoration(
               color: cs.surfaceContainerLow,
               border: Border(right: BorderSide(color: cs.outlineVariant)),
@@ -227,12 +229,14 @@ class _WideTabItem extends StatelessWidget {
               children: [
                 Icon(tab.icon, size: 18, color: fg),
                 const SizedBox(width: 10),
-                Text(
-                  tab.label,
-                  style: TextStyle(
-                    fontSize: 13,
-                    color: fg,
-                    fontWeight: selected ? FontWeight.bold : FontWeight.normal,
+                Expanded(
+                  child: Text(
+                    tr(tab.label),
+                    style: TextStyle(
+                      fontSize: 13,
+                      color: fg,
+                      fontWeight: selected ? FontWeight.bold : FontWeight.normal,
+                    ),
                   ),
                 ),
               ],
@@ -280,7 +284,7 @@ class _MeridianTab extends StatelessWidget {
               child: ExpansionTile(
                 leading: Icon(meridianIcon(name), size: 28, color: color),
                 title: Text(
-                  '$name病',
+                  term('$name病'),
                   style: TextStyle(
                     fontSize: 16,
                     fontWeight: FontWeight.bold,
@@ -292,12 +296,12 @@ class _MeridianTab extends StatelessWidget {
                   children: [
                     const SizedBox(height: 2),
                     Text(
-                      '${details['nature']} · ${details['organ']}',
+                      '${tr('${details['nature']}')} · ${tr('${details['organ']}')}',
                       style: TextStyle(fontSize: 12, color: context.colors.onSurfaceVariant),
                     ),
                     const SizedBox(height: 2),
                     Text(
-                      '核心脉证：${details['keyPulse']}',
+                      '${tr('核心脉证')}：${tr('${details['keyPulse']}')}',
                       style: const TextStyle(fontSize: 12),
                       maxLines: 1,
                       overflow: TextOverflow.ellipsis,
@@ -308,7 +312,7 @@ class _MeridianTab extends StatelessWidget {
                         const SizedBox(width: 4),
                         Expanded(
                           child: Text(
-                            '欲解时：$healingTime',
+                            '${tr('欲解时')}：$healingTime',
                             style: TextStyle(fontSize: 10, color: context.colors.onSurfaceVariant),
                           ),
                         ),
@@ -328,7 +332,7 @@ class _MeridianTab extends StatelessWidget {
                           runSpacing: 4,
                           children: (details['coreSymptoms'] as List<String>)
                               .map((s) => Chip(
-                                    label: Text(s, style: const TextStyle(fontSize: 12)),
+                                    label: Text(tr(s), style: const TextStyle(fontSize: 12)),
                                     backgroundColor: context.colors.meridianContainer(name),
                                     side: BorderSide(color: context.colors.outlineVariant),
                                     materialTapTargetSize: MaterialTapTargetSize.shrinkWrap,
@@ -338,7 +342,7 @@ class _MeridianTab extends StatelessWidget {
                         ),
                         const SizedBox(height: 10),
                         // 常用方剂
-                        Text('常用方剂 (${formulas.length})',
+                        Text('${tr('常用方剂')} (${formulas.length})',
                             style: TextStyle(
                                 fontWeight: FontWeight.bold, fontSize: 14, color: color)),
                         const SizedBox(height: 6),
@@ -347,7 +351,7 @@ class _MeridianTab extends StatelessWidget {
                           runSpacing: 4,
                           children: formulas
                               .map((f) => ActionChip(
-                                    label: Text(f, style: const TextStyle(fontSize: 12)),
+                                    label: Text(term(f), style: const TextStyle(fontSize: 12)),
                                     onPressed: () {
                                       final formula = FormulaRepository.getByName(f);
                                       if (formula != null) {
@@ -376,7 +380,7 @@ class _MeridianTab extends StatelessWidget {
                               );
                             },
                             icon: const Icon(Icons.arrow_forward, size: 16),
-                            label: const Text('查看详情', style: TextStyle(fontSize: 12)),
+                            label: Text(tr('查看详情'), style: const TextStyle(fontSize: 12)),
                           ),
                         ),
                       ],
@@ -432,13 +436,8 @@ class _FormulaTabState extends State<_FormulaTab> {
       list = list.where((f) => f.category == _selectedCategory).toList();
     }
     if (_searchQuery.isNotEmpty) {
-      final q = _searchQuery.toLowerCase();
-      list = list.where((f) =>
-          f.name.toLowerCase().contains(q) ||
-          f.indication.toLowerCase().contains(q) ||
-          f.components.any((c) => c.name.toLowerCase().contains(q)) ||
-          f.keywords.any((k) => k.toLowerCase().contains(q))
-      ).toList();
+      final matches = FormulaRepository.search(_searchQuery).toSet();
+      list = list.where(matches.contains).toList();
     }
     _cacheKey = key;
     _cachedList = list;
@@ -457,7 +456,7 @@ class _FormulaTabState extends State<_FormulaTab> {
           child: TextField(
             controller: _searchCtrl,
             decoration: InputDecoration(
-              hintText: '搜索方剂名、适应证、药物组成...',
+              hintText: tr('搜索方剂名、适应证、药物组成...'),
               prefixIcon: const Icon(Icons.search, size: 20),
               suffixIcon: _searchQuery.isNotEmpty
                   ? IconButton(
@@ -490,7 +489,7 @@ class _FormulaTabState extends State<_FormulaTab> {
               return Padding(
                 padding: const EdgeInsets.symmetric(horizontal: 4),
                 child: FilterChip(
-                  label: Text(m, style: const TextStyle(fontSize: 12)),
+                  label: Text(tr(m), style: const TextStyle(fontSize: 12)),
                   selected: selected,
                   onSelected: (_) => setState(() => _selectedMeridian = m),
                   visualDensity: VisualDensity.compact,
@@ -512,7 +511,7 @@ class _FormulaTabState extends State<_FormulaTab> {
               return Padding(
                 padding: const EdgeInsets.symmetric(horizontal: 4),
                 child: ChoiceChip(
-                  label: Text(c, style: const TextStyle(fontSize: 12)),
+                  label: Text(tr(c), style: const TextStyle(fontSize: 12)),
                   selected: selected,
                   onSelected: (_) => setState(() => _selectedCategory = c),
                   visualDensity: VisualDensity.compact,
@@ -526,7 +525,7 @@ class _FormulaTabState extends State<_FormulaTab> {
           child: Align(
             alignment: Alignment.centerLeft,
             child: Text(
-              '共 ${formulas.length} 首方剂',
+              trf('共 {0} 首方剂', [formulas.length]),
               style: TextStyle(
                 fontSize: 12,
                 color: Theme.of(context).colorScheme.onSurfaceVariant,
@@ -556,11 +555,15 @@ class _FormulaTabState extends State<_FormulaTab> {
                       margin: const EdgeInsets.symmetric(vertical: 4),
                       child: ListTile(
                         title: Text(
-                          f.name,
+                          term(f.name),
+                          maxLines: 1,
+                          overflow: TextOverflow.ellipsis,
                           style: const TextStyle(fontWeight: FontWeight.bold),
                         ),
                         subtitle: Text(
-                          '${f.meridian} · ${f.category}\n${f.indication.length > 40 ? '${f.indication.substring(0, 40)}...' : f.indication}',
+                          '${term(f.meridian)} · ${tr(f.category)}\n${f.indication.length > 40 ? '${f.indication.substring(0, 40)}...' : f.indication}',
+                          maxLines: 2,
+                          overflow: TextOverflow.ellipsis,
                           style: const TextStyle(fontSize: 12),
                         ),
                         isThreeLine: true,
@@ -646,7 +649,7 @@ class _HerbTabState extends State<_HerbTab> {
           child: TextField(
             controller: _searchCtrl,
             decoration: InputDecoration(
-              hintText: '搜索药名、功效、性味、分类...',
+              hintText: tr('搜索药名、功效、性味、分类...'),
               prefixIcon: const Icon(Icons.search, size: 20),
               suffixIcon: _searchQuery.isNotEmpty
                   ? IconButton(
@@ -679,7 +682,7 @@ class _HerbTabState extends State<_HerbTab> {
               return Padding(
                 padding: const EdgeInsets.symmetric(horizontal: 4),
                 child: FilterChip(
-                  label: Text(cat, style: const TextStyle(fontSize: 12)),
+                  label: Text(tr(cat), style: const TextStyle(fontSize: 12)),
                   selected: selected,
                   onSelected: (_) => setState(() => _selectedCategory = cat),
                   visualDensity: VisualDensity.compact,
@@ -702,7 +705,7 @@ class _HerbTabState extends State<_HerbTab> {
                 return Padding(
                   padding: const EdgeInsets.symmetric(horizontal: 4),
                   child: ChoiceChip(
-                    label: Text(n, style: const TextStyle(fontSize: 12)),
+                    label: Text(tr(n), style: const TextStyle(fontSize: 12)),
                     selected: selected,
                     onSelected: (_) => setState(() {
                       _selectedNature = n;
@@ -717,7 +720,7 @@ class _HerbTabState extends State<_HerbTab> {
                 return Padding(
                   padding: const EdgeInsets.symmetric(horizontal: 4),
                   child: ChoiceChip(
-                    label: Text(m, style: const TextStyle(fontSize: 12)),
+                    label: Text(tr(m), style: const TextStyle(fontSize: 12)),
                     selected: selected,
                     onSelected: (_) => setState(() {
                       _selectedMeridian = m;
@@ -736,7 +739,7 @@ class _HerbTabState extends State<_HerbTab> {
           child: Row(
             children: [
               Text(
-                '共 ${herbs.length} 味药',
+                trf('共 {0} 味药', [herbs.length]),
                 style: TextStyle(
                   fontSize: 12,
                   color: Theme.of(context).colorScheme.onSurfaceVariant,
@@ -751,7 +754,7 @@ class _HerbTabState extends State<_HerbTab> {
                   tapTargetSize: MaterialTapTargetSize.shrinkWrap,
                 ),
                 icon: const Icon(Icons.menu_book_outlined, size: 16),
-                label: const Text('讲稿', style: TextStyle(fontSize: 12)),
+                label: Text(tr('讲稿'), style: const TextStyle(fontSize: 12)),
                 onPressed: () => Navigator.push(
                   context,
                   MaterialPageRoute(
@@ -800,19 +803,23 @@ class _HerbTabState extends State<_HerbTab> {
                         ),
                         title: Row(
                           children: [
-                            Text(
-                              h.name,
-                              style: const TextStyle(
-                                  fontWeight: FontWeight.bold),
+                            Flexible(
+                              child: Text(
+                                term(h.name),
+                                maxLines: 1,
+                                overflow: TextOverflow.ellipsis,
+                                style: const TextStyle(
+                                    fontWeight: FontWeight.bold),
+                              ),
                             ),
                             const SizedBox(width: 6),
                             Icon(h.natureIcon, size: 14),
                           ],
                         ),
                         subtitle: Text(
-                          '${h.flavor.isNotEmpty ? "味${h.flavor} " : ""}'
-                          '${h.meridians.isNotEmpty ? "归${h.meridians.join(" ")} " : ""}'
-                          '${h.category}\n$actionShort',
+                          '${h.flavor.isNotEmpty ? "${tr('味')}:${term(h.flavor)} " : ""}'
+                          '${h.meridians.isNotEmpty ? "${tr('归经')}:${h.meridians.map(term).join(",")} " : ""}'
+                          '${tr(h.category)}\n$actionShort',
                           style: const TextStyle(fontSize: 12),
                           maxLines: 2,
                           overflow: TextOverflow.ellipsis,

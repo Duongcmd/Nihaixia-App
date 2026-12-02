@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import 'ziwei_cases_list_screen.dart';
+import '../i18n/i18n.dart';
 import '../theme/app_colors.dart';
 
 /// 紫微斗数参考：倪师《天纪·天机道》十四主星 / 十二宫位 / 论命理。
@@ -60,7 +61,7 @@ class ZiweiReferenceScreen extends StatelessWidget {
   Widget build(BuildContext context) {
     final cs = Theme.of(context).colorScheme;
     return Scaffold(
-      appBar: AppBar(title: const Text('紫微斗数参考')),
+      appBar: AppBar(title: Text(tr('紫微斗数参考'))),
       body: ListView(
         padding: const EdgeInsets.all(16),
         children: [
@@ -83,20 +84,20 @@ class ZiweiReferenceScreen extends StatelessWidget {
                       color: cs.primary,
                     ),
                     const SizedBox(width: 14),
-                    const Expanded(
+                    Expanded(
                       child: Column(
                         crossAxisAlignment: CrossAxisAlignment.start,
                         children: [
                           Text(
-                            '倪师案例与十二宫详解',
-                            style: TextStyle(
+                            tr('倪师案例与十二宫详解'),
+                            style: const TextStyle(
                               fontSize: 16,
                               fontWeight: FontWeight.bold,
                             ),
                           ),
                           Text(
-                            '28 例案例 + 紫微十二宫详解 + 总论',
-                            style: TextStyle(fontSize: 12),
+                            tr('28 例案例 + 紫微十二宫详解 + 总论'),
+                            style: const TextStyle(fontSize: 12),
                           ),
                         ],
                       ),
@@ -117,7 +118,7 @@ class ZiweiReferenceScreen extends StatelessWidget {
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
                   Text(
-                    '倪师《天纪·天机道》',
+                    tr('倪师《天纪·天机道》'),
                     style: TextStyle(
                       color: cs.onTertiaryContainer,
                       fontWeight: FontWeight.bold,
@@ -125,8 +126,7 @@ class ZiweiReferenceScreen extends StatelessWidget {
                   ),
                   const SizedBox(height: 8),
                   Text(
-                    '天机道以紫微斗数为核心，分析人的命运格局。'
-                    '倪海厦认为，命理可以让人了解自己的天赋和局限，从而趋吉避凶。',
+                    tr('天机道以紫微斗数为核心，分析人的命运格局。倪海厦认为，命理可以让人了解自己的天赋和局限，从而趋吉避凶。'),
                     style: TextStyle(
                       fontSize: 14,
                       height: 1.6,
@@ -159,7 +159,7 @@ class ZiweiReferenceScreen extends StatelessWidget {
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
                   Text(
-                    '十四主星详解',
+                    tr('十四主星详解'),
                     style: TextStyle(
                       color: cs.primary,
                       fontWeight: FontWeight.bold,
@@ -170,14 +170,14 @@ class ZiweiReferenceScreen extends StatelessWidget {
                   for (final (name, wuxing, trait) in _majors) ...[
                     _RowTile(
                       leading: Text(
-                        name,
+                        term(name),
                         style: const TextStyle(
-                          fontSize: 14,
+                          fontSize: 13,
                           fontWeight: FontWeight.bold,
                         ),
                       ),
                       tag: _wuxingTag(context, wuxing, cs),
-                      text: trait,
+                      text: tr(trait),
                     ),
                     if (name != _majors.last.$1) const Divider(height: 12),
                   ],
@@ -194,7 +194,7 @@ class ZiweiReferenceScreen extends StatelessWidget {
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
                   Text(
-                    '十二宫位',
+                    tr('十二宫位'),
                     style: TextStyle(
                       color: cs.primary,
                       fontWeight: FontWeight.bold,
@@ -205,14 +205,14 @@ class ZiweiReferenceScreen extends StatelessWidget {
                   for (final (name, meaning) in _palaces) ...[
                     _RowTile(
                       leading: Text(
-                        name,
+                        term(name),
                         style: const TextStyle(
-                          fontSize: 14,
+                          fontSize: 13,
                           fontWeight: FontWeight.bold,
                         ),
                       ),
                       tag: null,
-                      text: '主管：$meaning',
+                      text: '${tr("主管")}：${tr(meaning)}',
                     ),
                     if (name != _palaces.last.$1) const Divider(height: 12),
                   ],
@@ -222,7 +222,7 @@ class ZiweiReferenceScreen extends StatelessWidget {
           ),
           const SizedBox(height: 16),
           Text(
-            '内容摘自倪海厦《天纪》天机道（75页教材）· 民俗文化参考',
+            tr('内容摘自倪海厦《天纪》天机道（75页教材）· 民俗文化参考'),
             textAlign: TextAlign.center,
             style: TextStyle(fontSize: 10, color: cs.outline),
           ),
@@ -252,7 +252,7 @@ class ZiweiReferenceScreen extends StatelessWidget {
         borderRadius: BorderRadius.circular(6),
       ),
       child: Text(
-        wuxing,
+        termShort(wuxing),
         style: TextStyle(
           fontSize: 12,
           fontWeight: FontWeight.bold,
@@ -277,7 +277,7 @@ class _RowTile extends StatelessWidget {
       child: Row(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          SizedBox(width: 48, child: leading),
+          SizedBox(width: 112, child: leading),
           if (tag != null) ...[tag!, const SizedBox(width: 8)],
           Expanded(
             child: Text(

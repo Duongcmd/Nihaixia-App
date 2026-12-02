@@ -3,6 +3,8 @@ import '../models/formula.dart';
 import '../theme/app_colors.dart';
 import '../models/bookmark.dart';
 import '../widgets/traditional_toggle_button.dart';
+import '../widgets/translate_controls.dart';
+import '../i18n/i18n.dart';
 import '../data/traditional_display.dart';
 import '../data/database_helper.dart';
 import '../data/formula_mention_index.dart';
@@ -24,6 +26,9 @@ class _FormulaDetailScreenState extends State<FormulaDetailScreen> {
 
   /// 繁体显示：内容字段进页时一次性转换并缓存（关开关则空表，渲染原样）。
   Map<String, String> _tc = {};
+  late final FieldTranslator _ft = FieldTranslator(() {
+    if (mounted) setState(() {});
+  });
   bool _isBookmarked = false;
   bool _loadingMentions = true;
   List<ClassicLecture> _shanghanHits = [];
@@ -31,25 +36,41 @@ class _FormulaDetailScreenState extends State<FormulaDetailScreen> {
   List<MentionHit> _zhenjiuMentions = [];
   List<MentionHit> _bencaoMentions = [];
 
+  List<String?> _translatableFields() {
+    final f = widget.formula;
+    return <String?>[
+      f.indication, f.contraindication, f.dosage, f.explanation,
+      ...f.components.map((c) => c.dosage),
+      ...f.components.map((c) => c.role),
+    ];
+  }
+
+  void _runTranslate() {
+    _ft.run(_translatableFields());
+  }
+
   Future<void> _loadTraditional() async {
     if (!traditionalDisplayOn) {
       if (_tc.isNotEmpty && mounted) setState(() => _tc = {});
       return;
     }
-    final f = widget.formula;
-    final m = await trTexts(<String?>[
-      f.indication, f.contraindication, f.dosage, f.explanation,
-      ...f.components.map((c) => c.role),
-    ]);
+    final m = await trTexts(_translatableFields());
     if (mounted && m.isNotEmpty) setState(() => _tc = m);
   }
 
-  String _t(String? s) => s == null ? '' : (_tc[s] ?? s);
+  String _t(String? s) {
+    if (s == null || s.isEmpty) return '';
+    if (currentDetailMode != DetailViewMode.original) {
+      return _ft.show(s);
+    }
+    return _tc[s] ?? s;
+  }
 
   @override
   void initState() {
     super.initState();
     _loadTraditional();
+    _runTranslate();
     _checkBookmark();
     _loadMentions();
   }
@@ -84,7 +105,7 @@ class _FormulaDetailScreenState extends State<FormulaDetailScreen> {
     if (mounted) {
       ScaffoldMessenger.of(context).showSnackBar(
         SnackBar(
-          content: Text(_isBookmarked ? '已收藏' : '已取消收藏'),
+          content: Text(tr(_isBookmarked ? '已收藏' : '已取消收藏')),
         ),
       );
     }
@@ -122,7 +143,7 @@ class _FormulaDetailScreenState extends State<FormulaDetailScreen> {
     return Card(
       margin: const EdgeInsets.symmetric(vertical: 4),
       child: ListTile(
-        title: Text(lec.name, style: const TextStyle(fontSize: 13)),
+        title: Text(term(lec.name), style: const TextStyle(fontSize: 13)),
         trailing: const Icon(Icons.chevron_right, size: 18),
         onTap: () => Navigator.push(
           context,
@@ -165,8 +186,8 @@ class _FormulaDetailScreenState extends State<FormulaDetailScreen> {
             margin: const EdgeInsets.symmetric(vertical: 4),
             child: ListTile(
               dense: true,
-              title: Text(nameOf(h.seq), style: const TextStyle(fontSize: 13)),
-              trailing: Text('提及 ${h.count} 次',
+              title: Text(term(nameOf(h.seq)), style: const TextStyle(fontSize: 13)),
+              trailing: Text(trf('提及 {0} 次', [h.count]),
                   style: TextStyle(
                       fontSize: 12,
                       color: context.colors.onSurfaceVariant)),
@@ -192,8 +213,9 @@ class _FormulaDetailScreenState extends State<FormulaDetailScreen> {
 
     return Scaffold(
       appBar: AppBar(
-        title: Text(f.name),
+        title: Text(term(f.name)),
         actions: [
+          TranslateModeButton(onChanged: (_) => _runTranslate()),
           TraditionalToggleButton(
             onChanged: () {
               _loadTraditional();
@@ -213,6 +235,7 @@ class _FormulaDetailScreenState extends State<FormulaDetailScreen> {
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
+            FieldTranslationBanner(translator: _ft, onRetry: _runTranslate),
             // Header
             Container(
               width: double.infinity,
@@ -225,17 +248,27 @@ class _FormulaDetailScreenState extends State<FormulaDetailScreen> {
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
                   Text(
-                    f.name,
+                    term(f.name),
                     style: TextStyle(
                       fontSize: 20,
                       fontWeight: FontWeight.bold,
                       color: cs.onPrimaryContainer,
                     ),
                   ),
+                  if (!I18n.isZh && !I18n.isBilingual) ...[
+                    const SizedBox(height: 2),
+                    Text(
+                      f.name,
+                      style: TextStyle(
+                        fontSize: 13,
+                        color: context.colors.onSurfaceVariant,
+                      ),
+                    ),
+                  ],
                   if (f.alias.isNotEmpty) ...[
                     const SizedBox(height: 4),
                     Text(
-                      f.alias,
+                      term(f.alias),
                       style: TextStyle(
                         fontSize: 14,
                         color: context.colors.onSurfaceVariant,
@@ -243,11 +276,12 @@ class _FormulaDetailScreenState extends State<FormulaDetailScreen> {
                     ),
                   ],
                   const SizedBox(height: 8),
-                  Row(
+                  Wrap(
+                    spacing: 8,
+                    runSpacing: 4,
                     children: [
-                      _Tag(label: f.meridian, color: cs.tertiary),
-                      const SizedBox(width: 8),
-                      _Tag(label: f.category, color: cs.secondary),
+                      _Tag(label: term(f.meridian), color: cs.tertiary),
+                      _Tag(label: tr(f.category), color: cs.secondary),
                     ],
                   ),
                 ],
@@ -256,7 +290,7 @@ class _FormulaDetailScreenState extends State<FormulaDetailScreen> {
             const SizedBox(height: 20),
 
             // 组成
-            _SectionTitle(title: '组成'),
+            _SectionTitle(title: tr('组成')),
             const SizedBox(height: 8),
             ...f.components.map((c) {
               final herb = HerbRepository.getByName(c.name);
@@ -296,7 +330,7 @@ class _FormulaDetailScreenState extends State<FormulaDetailScreen> {
                               ),
                               children: [
                                 TextSpan(
-                                  text: c.name,
+                                  text: term(c.name),
                                   style: TextStyle(
                                     fontWeight: FontWeight.bold,
                                     color: herb != null ? cs.primary : cs.onSurface,
@@ -328,7 +362,7 @@ class _FormulaDetailScreenState extends State<FormulaDetailScreen> {
             const SizedBox(height: 20),
 
             // 适应证
-            _SectionTitle(title: '适应证'),
+            _SectionTitle(title: tr('适应证')),
             const SizedBox(height: 8),
             Text(
               _t(f.indication),
@@ -338,7 +372,7 @@ class _FormulaDetailScreenState extends State<FormulaDetailScreen> {
 
             // 禁忌
             if (f.contraindication.isNotEmpty) ...[
-              _SectionTitle(title: '禁忌'),
+              _SectionTitle(title: tr('禁忌')),
               const SizedBox(height: 8),
               Container(
                 width: double.infinity,
@@ -361,7 +395,7 @@ class _FormulaDetailScreenState extends State<FormulaDetailScreen> {
 
             // 煎服法
             if (f.dosage.isNotEmpty) ...[
-              _SectionTitle(title: '煎服法'),
+              _SectionTitle(title: tr('煎服法')),
               const SizedBox(height: 8),
               Text(
                 _t(f.dosage),
@@ -372,7 +406,7 @@ class _FormulaDetailScreenState extends State<FormulaDetailScreen> {
 
             // 倪海厦解读
             if (f.explanation.isNotEmpty) ...[
-              _SectionTitle(title: '倪海厦解读'),
+              _SectionTitle(title: tr('倪海厦解读')),
               const SizedBox(height: 8),
               Container(
                 width: double.infinity,
@@ -394,7 +428,7 @@ class _FormulaDetailScreenState extends State<FormulaDetailScreen> {
 
             // 见于经典
             const SizedBox(height: 20),
-            _SectionTitle(title: '见于经典'),
+            _SectionTitle(title: tr('见于经典')),
             const SizedBox(height: 8),
             if (_loadingMentions)
               const Padding(
@@ -405,16 +439,16 @@ class _FormulaDetailScreenState extends State<FormulaDetailScreen> {
                 _jinguiHits.isEmpty &&
                 _zhenjiuMentions.isEmpty &&
                 _bencaoMentions.isEmpty)
-              Text('暂未在该模块经典中找到出处',
+              Text(tr('暂未在该模块经典中找到出处'),
                   style: TextStyle(fontSize: 13, color: context.colors.onSurfaceVariant))
             else ...[
-              if (_shanghanHits.isNotEmpty) ..._buildBookGroup('伤寒论', _shanghanHits),
-              if (_jinguiHits.isNotEmpty) ..._buildBookGroup('金匮要略', _jinguiHits),
+              if (_shanghanHits.isNotEmpty) ..._buildBookGroup(tr('伤寒论'), _shanghanHits),
+              if (_jinguiHits.isNotEmpty) ..._buildBookGroup(tr('金匮要略'), _jinguiHits),
               if (_zhenjiuMentions.isNotEmpty)
-                ..._buildLectureGroup('针灸讲稿', _zhenjiuMentions,
+                ..._buildLectureGroup(tr('针灸讲稿'), _zhenjiuMentions,
                     FormulaMentionIndex.zhenjiuNameOf, FormulaMentionIndex.zhenjiuAssetOf),
               if (_bencaoMentions.isNotEmpty)
-                ..._buildLectureGroup('本草讲稿', _bencaoMentions,
+                ..._buildLectureGroup(tr('本草讲稿'), _bencaoMentions,
                     FormulaMentionIndex.bencaoNameOf, FormulaMentionIndex.bencaoAssetOf),
             ],
           ],

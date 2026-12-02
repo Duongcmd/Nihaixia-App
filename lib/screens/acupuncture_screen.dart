@@ -6,6 +6,7 @@ import '../data/acupuncture_repository.dart';
 import '../data/acupoint_repository.dart';
 import '../models/acupuncture.dart';
 import '../models/acupoint_detail.dart';
+import '../i18n/i18n.dart';
 import 'acupoint_detail_screen.dart';
 import 'zhenjiu_library_screen.dart';
 import '../theme/app_colors.dart';
@@ -101,11 +102,12 @@ class _AcupunctureScreenState extends State<AcupunctureScreen>
           color: Theme.of(context).colorScheme.surface,
           child: TabBar(
             controller: _tabController,
-            tabs: const [
-              Tab(text: '穴位处方', icon: Icon(Icons.healing)),
-              Tab(text: '透针透穴', icon: Icon(Icons.timeline)),
-              Tab(text: '穴位讲解', icon: Icon(Icons.explore)),
-              Tab(text: '耳穴', icon: Icon(Icons.hearing)),
+            isScrollable: true,
+            tabs: [
+              Tab(text: tr('穴位处方'), icon: const Icon(Icons.healing)),
+              Tab(text: tr('透针透穴'), icon: const Icon(Icons.timeline)),
+              Tab(text: tr('穴位讲解'), icon: const Icon(Icons.explore)),
+              Tab(text: tr('耳穴'), icon: const Icon(Icons.hearing)),
             ],
           ),
         ),
@@ -135,7 +137,7 @@ class _AcupunctureScreenState extends State<AcupunctureScreen>
           padding: const EdgeInsets.all(8.0),
           child: TextField(
             decoration: InputDecoration(
-              hintText: '搜索症状或穴位...',
+              hintText: tr('搜索症状或穴位...'),
               prefixIcon: const Icon(Icons.search),
               border: OutlineInputBorder(
                 borderRadius: BorderRadius.circular(8),
@@ -166,7 +168,7 @@ class _AcupunctureScreenState extends State<AcupunctureScreen>
               return Padding(
                 padding: const EdgeInsets.symmetric(horizontal: 4),
                 child: ChoiceChip(
-                  label: Text(cat),
+                  label: Text(tr(cat)),
                   selected: isSelected,
                   onSelected: (selected) {
                     setState(() {
@@ -511,7 +513,7 @@ class _AcupunctureScreenState extends State<AcupunctureScreen>
           padding: const EdgeInsets.all(8.0),
           child: TextField(
             decoration: InputDecoration(
-              hintText: '搜索穴位名称或位置...',
+              hintText: tr('搜索穴位名称或位置...'),
               prefixIcon: const Icon(Icons.search),
               border: OutlineInputBorder(
                 borderRadius: BorderRadius.circular(8),
@@ -542,7 +544,7 @@ class _AcupunctureScreenState extends State<AcupunctureScreen>
               return Padding(
                 padding: const EdgeInsets.symmetric(horizontal: 4),
                 child: ChoiceChip(
-                  label: Text(m),
+                  label: Text(term(m)),
                   selected: isSelected,
                   onSelected: (selected) {
                     setState(() {
@@ -562,7 +564,7 @@ class _AcupunctureScreenState extends State<AcupunctureScreen>
           child: Row(
             children: <Widget>[
               Text(
-                '共 ${acupoints.length} 个穴位',
+                trf('共 {0} 个穴位', [acupoints.length]),
                 style:
                     TextStyle(fontSize: 12, color: context.colors.onSurfaceVariant),
               ),
@@ -575,7 +577,7 @@ class _AcupunctureScreenState extends State<AcupunctureScreen>
                   tapTargetSize: MaterialTapTargetSize.shrinkWrap,
                 ),
                 icon: const Icon(Icons.menu_book_outlined, size: 16),
-                label: const Text('讲稿', style: TextStyle(fontSize: 12)),
+                label: Text(tr('讲稿'), style: const TextStyle(fontSize: 12)),
                 onPressed: () => Navigator.push(
                   context,
                   MaterialPageRoute(
@@ -590,7 +592,7 @@ class _AcupunctureScreenState extends State<AcupunctureScreen>
                   tapTargetSize: MaterialTapTargetSize.shrinkWrap,
                 ),
                 icon: const Icon(Icons.account_tree_outlined, size: 16),
-                label: const Text('经络图', style: TextStyle(fontSize: 12)),
+                label: Text(tr('经络图'), style: const TextStyle(fontSize: 12)),
                 onPressed: () => showMeridianMapDialog(
                   context,
                   initial:
@@ -628,16 +630,18 @@ class _AcupunctureScreenState extends State<AcupunctureScreen>
     return Card(
       margin: const EdgeInsets.only(bottom: 6),
       child: ListTile(
-        title: Row(
+        title: Wrap(
+          spacing: 8,
+          runSpacing: 4,
+          crossAxisAlignment: WrapCrossAlignment.center,
           children: [
             Text(
-              acupoint.name,
+              term(acupoint.name),
               style: const TextStyle(fontWeight: FontWeight.bold, fontSize: 14),
             ),
-            const SizedBox(width: 8),
             if (acupoint.meridian.isNotEmpty)
               Chip(
-                label: Text(acupoint.meridian, style: const TextStyle(fontSize: 10)),
+                label: Text(term(acupoint.meridian), style: const TextStyle(fontSize: 10)),
                 backgroundColor: colorScheme.primaryContainer,
                 labelStyle: TextStyle(color: colorScheme.onPrimaryContainer),
                 visualDensity: VisualDensity.compact,

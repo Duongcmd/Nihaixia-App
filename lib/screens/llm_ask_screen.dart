@@ -5,6 +5,7 @@ import '../data/disease_alias_index.dart';
 import '../data/llm_chat_repository.dart';
 import '../data/medical_case_data.dart';
 import '../data/settings_repository.dart';
+import '../i18n/i18n.dart';
 import '../data/traditional_display.dart';
 import '../services/classic_search_service.dart';
 import '../services/llm_service.dart';
@@ -320,21 +321,20 @@ class _LlmAskScreenState extends State<LlmAskScreen> {
 
     return Scaffold(
       appBar: AppBar(
-        title: const Text('问倪师AI'),
+        title: Text(tr('问倪师AI')),
         actions: [
-          // 繁体开关：只转回答正文，界面文案保持简体（与其他内容页一致）。
           TraditionalToggleButton(
             onChanged: () => setState(_traditionalMd.clear),
           ),
           IconButton(
-            tooltip: '历史会话',
+            tooltip: tr('历史会话'),
             icon: const Icon(Icons.history),
             onPressed: _historyReady ? _openSessionList : null,
           ),
           if (_turns.isNotEmpty)
             TextButton(
               onPressed: _busy ? null : _newChat,
-              child: const Text('新对话'),
+              child: Text(tr('新对话')),
             ),
         ],
       ),
@@ -403,16 +403,16 @@ class _LlmAskScreenState extends State<LlmAskScreen> {
         color: cs.errorContainer,
         child: ListTile(
           leading: Icon(Icons.settings_outlined, color: cs.onErrorContainer),
-          title: Text('尚未配置 AI 接口',
+          title: Text(tr('尚未配置 AI 接口'),
               style: TextStyle(color: cs.onErrorContainer)),
-          subtitle: Text('请在设置中填写接口地址、API Key 与模型',
+          subtitle: Text(tr('请在设置中填写接口地址、API Key 与模型'),
               style: TextStyle(color: cs.onErrorContainer)),
           trailing: TextButton(
             onPressed: () => Navigator.push(
               context,
               MaterialPageRoute(builder: (_) => const SettingsScreen()),
             ),
-            child: const Text('去设置'),
+            child: Text(tr('去设置')),
           ),
         ),
       );

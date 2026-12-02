@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 
 import '../data/database_helper.dart';
+import '../i18n/i18n.dart';
 import '../models/bookmark.dart';
 import '../data/yuxiaji_omen_data.dart';
 
@@ -16,7 +17,7 @@ String shiChenLabel(int index) {
   final startLabel = '$start:00'.padLeft(5, '0');
   final endHour = (start + 2) % 24;
   final endLabel = endHour == 1 ? '00:59' : '${endHour - 1}:59';
-  return '${names[index]}时 $startLabel–$endLabel';
+  return '${termShort(names[index])} $startLabel–$endLabel';
 }
 
 /// 玉匣灵兆 —— 《玉匣记》杂占篇·身体兆占。
@@ -38,11 +39,11 @@ class _YuxiajiOmenScreenState extends State<YuxiajiOmenScreen> {
     final cs = Theme.of(context).colorScheme;
     return Scaffold(
       appBar: AppBar(
-        title: const Text('玉匣灵兆'),
+        title: Text(tr('玉匣灵兆')),
         actions: [
           IconButton(
             icon: const Icon(Icons.add_alert),
-            tooltip: '记录身体征兆',
+            tooltip: tr('记录身体征兆'),
             onPressed: () => _showRecordOmen(context),
           ),
         ],
@@ -56,13 +57,13 @@ class _YuxiajiOmenScreenState extends State<YuxiajiOmenScreen> {
             children: [
               Icon(Icons.schedule, size: 18, color: cs.primary),
               const SizedBox(width: 8),
-              const Text(
-                '十二时辰身兆占',
-                style: TextStyle(fontSize: 15, fontWeight: FontWeight.bold),
+              Text(
+                tr('十二时辰身兆占'),
+                style: const TextStyle(fontSize: 15, fontWeight: FontWeight.bold),
               ),
               const Spacer(),
               Text(
-                '当前 ${shiChenLabel(_hourIndex)}',
+                '${tr('当前')} ${shiChenLabel(_hourIndex)}',
                 style: TextStyle(fontSize: 12, color: cs.primary),
               ),
             ],
@@ -74,9 +75,9 @@ class _YuxiajiOmenScreenState extends State<YuxiajiOmenScreen> {
             children: [
               Icon(Icons.flare, size: 18, color: cs.tertiary),
               const SizedBox(width: 8),
-              const Text(
-                '特殊兆占',
-                style: TextStyle(fontSize: 15, fontWeight: FontWeight.bold),
+              Text(
+                tr('特殊兆占'),
+                style: const TextStyle(fontSize: 15, fontWeight: FontWeight.bold),
               ),
             ],
           ),
@@ -100,7 +101,7 @@ class _YuxiajiOmenScreenState extends State<YuxiajiOmenScreen> {
           const SizedBox(width: 8),
           Expanded(
             child: Text(
-              '《玉匣记》杂占篇 · 身体兆占。属民俗文化参考，非吉凶指令。',
+              tr('《玉匣记》杂占篇 · 身体兆占。属民俗文化参考，非吉凶指令。'),
               style: TextStyle(fontSize: 12, color: cs.onTertiaryContainer),
             ),
           ),
@@ -124,7 +125,7 @@ class _YuxiajiOmenScreenState extends State<YuxiajiOmenScreen> {
               children: [
                 Expanded(
                   child: Text(
-                    omen.name,
+                    trTokens(omen.name),
                     style: const TextStyle(
                       fontSize: 14,
                       fontWeight: FontWeight.bold,
@@ -132,7 +133,7 @@ class _YuxiajiOmenScreenState extends State<YuxiajiOmenScreen> {
                   ),
                 ),
                 Text(
-                  omen.target,
+                  trTokens(omen.target),
                   style: TextStyle(fontSize: 11, color: cs.onSurfaceVariant),
                 ),
               ],
@@ -157,7 +158,7 @@ class _YuxiajiOmenScreenState extends State<YuxiajiOmenScreen> {
                     ),
                   ),
                   const SizedBox(height: 4),
-                  Text(current, style: const TextStyle(fontSize: 14)),
+                  Text(trTokens(current), style: const TextStyle(fontSize: 14)),
                 ],
               ),
             ),
@@ -168,7 +169,7 @@ class _YuxiajiOmenScreenState extends State<YuxiajiOmenScreen> {
                 tilePadding: EdgeInsets.zero,
                 childrenPadding: EdgeInsets.zero,
                 title: Text(
-                  '十二时辰详表',
+                  tr('十二时辰详表'),
                   style: TextStyle(fontSize: 12, color: cs.onSurfaceVariant),
                 ),
                 children: [
@@ -193,7 +194,7 @@ class _YuxiajiOmenScreenState extends State<YuxiajiOmenScreen> {
                           ),
                           Expanded(
                             child: Text(
-                              omen.duanByHour[i],
+                              trTokens(omen.duanByHour[i]),
                               style: TextStyle(
                                 fontSize: 13,
                                 fontWeight:
@@ -225,17 +226,17 @@ class _YuxiajiOmenScreenState extends State<YuxiajiOmenScreen> {
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
             Text(
-              s.name,
+              trTokens(s.name),
               style: const TextStyle(fontSize: 14, fontWeight: FontWeight.bold),
             ),
             const SizedBox(height: 2),
             Text(
-              s.target,
+              trTokens(s.target),
               style: TextStyle(fontSize: 11, color: cs.onSurfaceVariant),
             ),
             const SizedBox(height: 8),
             SelectableText(
-              s.body,
+              trTokens(s.body),
               style: const TextStyle(fontSize: 13, height: 1.5),
             ),
           ],
@@ -258,18 +259,18 @@ class _YuxiajiOmenScreenState extends State<YuxiajiOmenScreen> {
         child: Column(
           mainAxisSize: MainAxisSize.min,
           children: [
-            Text('当前 $nowLabel',
+            Text('${tr('当前')} $nowLabel',
                 style: const TextStyle(fontSize: 12, color: Colors.grey)),
             const SizedBox(height: 8),
             TextField(
               controller: nameC,
-              decoration: const InputDecoration(labelText: '征兆名称（如：左眼跳 / 耳鸣）'),
+              decoration: InputDecoration(labelText: tr('征兆名称（如：左眼跳 / 耳鸣）')),
             ),
             const SizedBox(height: 8),
             TextField(
               controller: noteC,
               maxLines: 4,
-              decoration: const InputDecoration(labelText: '当时感受 / 备注（可选）'),
+              decoration: InputDecoration(labelText: tr('当时感受 / 备注（可选）')),
             ),
             const SizedBox(height: 12),
             FilledButton(
@@ -284,7 +285,7 @@ class _YuxiajiOmenScreenState extends State<YuxiajiOmenScreen> {
                 ));
                 if (ctx.mounted) Navigator.pop(ctx);
               },
-              child: const Text('保存'),
+              child: Text(tr('保存')),
             ),
           ],
         ),

@@ -1,0 +1,66 @@
+name: Deploy Web to GitHub Pages
+
+# Tự động build và xuất bản bản Web Việt hoá lên GitHub Pages:
+#   https://duongcmd.github.io/Nihaixia-App/
+#
+# Cách bật một lần trên GitHub:
+#   Settings → Pages → Build and deployment → Source: chọn "GitHub Actions"
+
+on:
+  push:
+    branches:
+      - main
+      - master
+      - vi-localization
+  workflow_dispatch:
+
+permissions:
+  contents: read
+  pages: write
+  id-token: write
+
+concurrency:
+  group: pages
+  cancel-in-progress: true
+
+env:
+  FLUTTER_VERSION: '3.47.9'
+
+jobs:
+  build-and-deploy:
+    runs-on: ubuntu-latest
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Set up Flutter ${{ env.FLUTTER_VERSION }}
+        uses: subosito/flutter-action@v2
+        with:
+          flutter-version: ${{ env.FLUTTER_VERSION }}
+          channel: 'stable'
+          cache: true
+
+      - name: Flutter pub get
+        run: flutter pub get
+
+      - name: Prepare SQLite for web (WASM + Worker)
+        run: |
+          dart run sqflite_common_ffi_web:setup --force 2>/dev/null || \
+            dart run sqflite_common_ffi_web:setup
+
+      - name: Build web (release)
+        run: |
+          flutter build web --release --no-wasm-dry-run \
+            --base-href "/${{ github.event.repository.name }}/"
+
+      - name: Upload Pages artifact
+        uses: actions/upload-pages-artifact@v3
+        with:
+          path: build/web
+
+      - name: Deploy to GitHub Pages
+        id: deployment
+        uses: actions/deploy-pages@v4

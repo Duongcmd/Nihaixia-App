@@ -8,6 +8,7 @@ import '../engine/meridian_formula_types.dart';
 import '../data/formula_repository.dart';
 import '../data/formula_oral_hint_repository.dart';
 import '../data/settings_repository.dart';
+import '../i18n/i18n.dart';
 import '../models/diagnosis.dart';
 import '../models/bookmark.dart';
 import '../data/database_helper.dart';
@@ -167,13 +168,13 @@ class _ChatScreenState extends State<ChatScreen> {
       context: context,
       builder: (context) => StatefulBuilder(
         builder: (context, setDialogState) => AlertDialog(
-          title: const Text('舌诊脉诊'),
+          title: Text(tr('舌诊脉诊')),
           content: SingleChildScrollView(
             child: Column(
               mainAxisSize: MainAxisSize.min,
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
-                const Text('舌苔', style: TextStyle(fontWeight: FontWeight.bold)),
+                Text(tr('舌苔'), style: const TextStyle(fontWeight: FontWeight.bold)),
                 const SizedBox(height: 4),
                 Wrap(
                   spacing: 6,
@@ -181,7 +182,7 @@ class _ChatScreenState extends State<ChatScreen> {
                   children: _engine.getTongueCoatingOptions().map((opt) {
                     final selected = _selectedTongueCoating == opt;
                     return FilterChip(
-                      label: Text(opt),
+                      label: Text(tr(opt)),
                       selected: selected,
                       onSelected: (s) {
                         setDialogState(() {
@@ -936,7 +937,7 @@ class _ChatScreenState extends State<ChatScreen> {
   Widget build(BuildContext context) {
     return Scaffold(
       appBar: AppBar(
-        title: const Text('六经辨证'),
+        title: Text(tr('六经辨证')),
         actions: [
           // 一页式症状自查：与聊天式问诊共用同一套引擎，只是交互不同
           IconButton(
@@ -945,13 +946,13 @@ class _ChatScreenState extends State<ChatScreen> {
               context,
               MaterialPageRoute(builder: (_) => const SymptomCheckScreen()),
             ),
-            tooltip: '症状自查（一页勾选）',
+            tooltip: tr('症状自查（一页勾选）'),
           ),
           if (_canGoBack)
             IconButton(
               icon: const Icon(Icons.arrow_back),
               onPressed: _goBack,
-              tooltip: '返回上一步',
+              tooltip: tr('返回上一步'),
             ),
           IconButton(
             icon: const Icon(Icons.settings),
@@ -959,17 +960,17 @@ class _ChatScreenState extends State<ChatScreen> {
               context,
               MaterialPageRoute(builder: (_) => const SettingsScreen()),
             ),
-            tooltip: '设置',
+            tooltip: tr('设置'),
           ),
           IconButton(
             icon: Icon(_searchExpanded ? Icons.close : Icons.search),
             onPressed: _toggleSearch,
-            tooltip: '搜索',
+            tooltip: tr('搜索'),
           ),
           IconButton(
             icon: const Icon(Icons.refresh),
             onPressed: _resetDiagnosis,
-            tooltip: '重新辨证',
+            tooltip: tr('重新辨证'),
           ),
         ],
       ),
@@ -981,7 +982,7 @@ class _ChatScreenState extends State<ChatScreen> {
               child: TextField(
                 controller: _searchController,
                 decoration: InputDecoration(
-                  hintText: '搜索症状 / 方剂，如：往来寒热、小柴胡汤',
+                  hintText: tr('搜索症状 / 方剂，如：往来寒热、小柴胡汤'),
                   prefixIcon: const Icon(Icons.search),
                   suffixIcon: _searchController.text.isNotEmpty
                       ? IconButton(
@@ -1013,9 +1014,9 @@ class _ChatScreenState extends State<ChatScreen> {
                   itemBuilder: (context, index) {
                     final f = _searchResults[index];
                     return ListTile(
-                      title: Text(f.name),
+                      title: Text(term(f.name)),
                       subtitle: Text(
-                        '${f.meridian} · ${f.indication}',
+                        '${term(f.meridian)} · ${f.indication}',
                         maxLines: 1,
                         overflow: TextOverflow.ellipsis,
                       ),
@@ -1124,7 +1125,7 @@ class _OptionChip extends StatelessWidget {
               ],
               Flexible(
                 child: Text(
-                  option.label,
+                  tr(option.label),
                   style: TextStyle(color: cs.onSurface, fontSize: 14),
                 ),
               ),
@@ -1176,7 +1177,7 @@ class _ChatBubble extends StatelessWidget {
               Padding(
                 padding: const EdgeInsets.only(bottom: 4, left: 4),
                 child: Text(
-                  '倪海厦',
+                  tr('倪海厦'),
                   style: TextStyle(
                     fontSize: 12,
                     color: Theme.of(context).colorScheme.primary,
@@ -1205,7 +1206,7 @@ class _ChatBubble extends StatelessWidget {
                 borderRadius: BorderRadius.circular(16),
               ),
               child: Text(
-                text,
+                tr(text),
                 style: TextStyle(
                   fontSize: 14,
                   height: 1.5,
@@ -1227,7 +1228,7 @@ class _ChatBubble extends StatelessWidget {
                 child: TextButton.icon(
                   onPressed: onBookmark,
                   icon: const Icon(Icons.bookmark_add, size: 16),
-                  label: const Text('收藏'),
+                  label: Text(tr('收藏')),
                   style: TextButton.styleFrom(
                     padding: const EdgeInsets.symmetric(horizontal: 8),
                     minimumSize: Size.zero,

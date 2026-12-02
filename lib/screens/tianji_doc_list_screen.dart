@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 
+import '../i18n/i18n.dart';
 import 'tianji_section_list_screen.dart';
 
 /// 倪师《天纪》讲义阅读入口。
@@ -53,7 +54,7 @@ class TianjiDocListScreen extends StatelessWidget {
         children.add(Padding(
           padding: const EdgeInsets.fromLTRB(4, 18, 4, 6),
           child: Text(
-            group,
+            tr(group),
             style: TextStyle(
               fontSize: 13,
               fontWeight: FontWeight.bold,
@@ -67,8 +68,8 @@ class TianjiDocListScreen extends StatelessWidget {
         color: cs.surfaceContainerHighest,
         margin: const EdgeInsets.only(bottom: 8),
         child: ListTile(
-          title: Text(title),
-          subtitle: Text(subtitle, style: const TextStyle(fontSize: 12)),
+          title: Text(tr(title)),
+          subtitle: Text(tr(subtitle), style: const TextStyle(fontSize: 12)),
           trailing: const Icon(Icons.chevron_right, size: 18),
           onTap: () => Navigator.push(
             context,
@@ -81,13 +82,12 @@ class TianjiDocListScreen extends StatelessWidget {
     }
 
     return Scaffold(
-      appBar: AppBar(title: const Text('天纪讲义')),
+      appBar: AppBar(title: Text(tr('天纪讲义'))),
       body: ListView(
         padding: const EdgeInsets.fromLTRB(16, 12, 16, 24),
         children: [
           Text(
-            '内容摘自倪师《天纪》口述讲义，属民俗文化参考，'
-            '不构成任何医疗诊断或人生决策建议。',
+            tr('内容摘自倪师《天纪》口述讲义，属民俗文化参考，不构成任何医疗诊断或人生决策建议。'),
             style:
                 TextStyle(fontSize: 12, height: 1.5, color: cs.onSurfaceVariant),
           ),

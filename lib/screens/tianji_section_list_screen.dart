@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 
 import '../data/tianji_section_repository.dart';
+import '../i18n/i18n.dart';
 import 'markdown_doc_screen.dart';
 import 'tianji_doc_list_screen.dart';
 
@@ -38,7 +39,10 @@ class _TianjiSectionListScreenState extends State<TianjiSectionListScreen> {
     final q = _query.trim();
     if (q.isEmpty) return all;
     return all
-        .where((s) => s.shortTitle.contains(q) || s.body.contains(q))
+        .where((s) =>
+            s.shortTitle.contains(q) ||
+            I18n.matchesVi(s.shortTitle, q) ||
+            s.body.contains(q))
         .toList();
   }
 
@@ -46,7 +50,7 @@ class _TianjiSectionListScreenState extends State<TianjiSectionListScreen> {
   Widget build(BuildContext context) {
     final cs = Theme.of(context).colorScheme;
     return Scaffold(
-      appBar: AppBar(title: Text(widget.book)),
+      appBar: AppBar(title: Text(tr(widget.book))),
       body: Column(
         children: [
           Padding(
@@ -55,7 +59,7 @@ class _TianjiSectionListScreenState extends State<TianjiSectionListScreen> {
               controller: _controller,
               decoration: InputDecoration(
                 isDense: true,
-                hintText: '搜索本节标题、正文…',
+                hintText: tr('搜索本节标题、正文…'),
                 prefixIcon: const Icon(Icons.search, size: 20),
                 suffixIcon: _controller.text.isEmpty
                     ? null
@@ -87,7 +91,7 @@ class _TianjiSectionListScreenState extends State<TianjiSectionListScreen> {
                 }
                 final sections = _filter(snapshot.data ?? const []);
                 if (sections.isEmpty) {
-                  return const Center(child: Text('没有匹配的章节'));
+                  return Center(child: Text(tr('没有匹配的章节')));
                 }
                 return ListView.builder(
                   padding: const EdgeInsets.fromLTRB(12, 4, 12, 16),
@@ -111,7 +115,7 @@ class _TianjiSectionListScreenState extends State<TianjiSectionListScreen> {
                           ),
                         ),
                         title: Text(
-                          s.shortTitle,
+                          term(s.shortTitle),
                           style: const TextStyle(
                               fontSize: 14, fontWeight: FontWeight.w600),
                         ),

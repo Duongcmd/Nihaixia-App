@@ -7,11 +7,13 @@ import 'package:sxwnl_spa_dart/sxwnl_spa_dart.dart' show LunarDate, AstroDateTim
 
 import '../data/meihua_data.dart';
 import '../data/yijing_data.dart';
+import '../i18n/i18n.dart';
 import '../services/bazi_service.dart' show computeBaZiPaipan;
 import '../services/classic_search_service.dart';
 import '../utils/chart_export.dart';
 import '../utils/shake_detector.dart';
 import '../utils/shake_support.dart';
+import '../widgets/translate_controls.dart';
 import 'llm_ask_screen.dart';
 
 const _kZhiNames = ['子', '丑', '寅', '卯', '辰', '巳', '午', '未', '申', '酉', '戌', '亥'];
@@ -46,6 +48,9 @@ class _MeihuaScreenState extends State<MeihuaScreen> {
   final _secondC = TextEditingController(text: '7');
   MeihuaChart? _chart;
   String? _error;
+  late final FieldTranslator _ft = FieldTranslator(() {
+    if (mounted) setState(() {});
+  });
   /// 默认开启摇一摇；浏览器里没有加速度计，Web 上默认关并置灰（见 [kShakeSupported]）。
   bool _shakeEnabled = kShakeSupported;
   late final ShakeDetector _shake;
@@ -125,10 +130,19 @@ class _MeihuaScreenState extends State<MeihuaScreen> {
         MeihuaMethod.number => _byNumber(lunar.month),
         MeihuaMethod.random => computeMeihuaByRandom(lunarMonth: lunar.month),
       };
-      setState(() => _chart = c);
+      setState(() {
+        _chart = c;
+      });
+      _runTranslate();
     } catch (e) {
       setState(() => _error = '$e');
     }
+  }
+
+  void _runTranslate() {
+    final c = _chart;
+    if (c == null) return;
+    _ft.run([c.main.judgement, c.movingYaoCi, c.verdict]);
   }
 
   MeihuaChart _byTime(int lunarMonth, int lunarDay) {
@@ -181,8 +195,11 @@ class _MeihuaScreenState extends State<MeihuaScreen> {
       context,
       MaterialPageRoute(
         builder: (_) => LlmAskScreen(
-          prefill: '请按倪师天纪的思路解这一卦：主卦与变卦的吉凶、'
-              '体用生克的含义，以及人间道上的应对。',
+          prefill: I18n.isZh
+              ? '请按倪师天纪的思路解这一卦：主卦与变卦的吉凶、'
+                  '体用生克的含义，以及人间道上的应对。'
+              : 'Hãy luận giải quẻ Mai Hoa Dịch Số này theo tư tưởng Thiên Kỷ của thầy Nghê Hải Hạ: '
+                  'cát hung của Chủ quái và Biến quái, ý nghĩa Thể Dụng sinh khắc và cách ứng xử Nhân Gian Đạo.',
           seedHits: [
             ClassicHit(
               source: 'meihua',
@@ -208,7 +225,7 @@ class _MeihuaScreenState extends State<MeihuaScreen> {
       context,
       MaterialPageRoute(
         builder: (_) => ChartExportPage(
-          title: '梅花易数',
+          title: tr('梅花易数'),
           filename: 'meihua_$stamp.png',
           content: _buildExportContent(),
         ),
@@ -223,11 +240,11 @@ class _MeihuaScreenState extends State<MeihuaScreen> {
       mainAxisSize: MainAxisSize.min,
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
-        Text('汉唐中医 · 梅花易数',
+        Text('${tr('汉唐中医')} · ${tr('梅花易数')}',
             style: const TextStyle(fontSize: 18, fontWeight: FontWeight.bold)),
         const SizedBox(height: 4),
-        Text('${c.methodLabel} · ${_date.year}-${_date.month.toString().padLeft(2, '0')}'
-            '-${_date.day.toString().padLeft(2, '0')} ${_kZhiNames[_shiChen]}时',
+        Text('${trTokens(c.methodLabel)} · ${_date.year}-${_date.month.toString().padLeft(2, '0')}'
+            '-${_date.day.toString().padLeft(2, '0')} ${termShort(_kZhiNames[_shiChen])}',
             style: TextStyle(fontSize: 12, color: cs.onSurfaceVariant)),
         const SizedBox(height: 12),
         _mainCard(cs, c),
@@ -240,7 +257,7 @@ class _MeihuaScreenState extends State<MeihuaScreen> {
         const SizedBox(height: 12),
         _traceCard(cs, c),
         const SizedBox(height: 12),
-        Text('仅供学习参考，非吉凶指令',
+        Text(tr('仅供学习参考，非吉凶指令'),
             style: TextStyle(fontSize: 11, color: cs.onSurfaceVariant)),
       ],
     );
@@ -251,18 +268,19 @@ class _MeihuaScreenState extends State<MeihuaScreen> {
     final cs = Theme.of(context).colorScheme;
     return Scaffold(
       appBar: AppBar(
-        title: const Text('梅花易数'),
+        title: Text(tr('梅花易数')),
         actions: [
+          TranslateModeButton(onChanged: (_) => _runTranslate()),
           if (_chart != null)
             IconButton(
               icon: const Icon(Icons.forum_outlined),
-              tooltip: '请倪师解此卦',
+              tooltip: tr('请倪师解此卦'),
               onPressed: _askNishi,
             ),
           if (_chart != null)
             IconButton(
               icon: const Icon(Icons.image_outlined),
-              tooltip: '存图 / 分享长图',
+              tooltip: tr('存图 / 分享长图'),
               onPressed: _exportImage,
             ),
         ],
@@ -272,6 +290,7 @@ class _MeihuaScreenState extends State<MeihuaScreen> {
         children: [
           _disclaimer(cs),
           const SizedBox(height: 12),
+          FieldTranslationBanner(translator: _ft, onRetry: _runTranslate),
           _inputCard(cs),
           if (_error != null) ...[
             const SizedBox(height: 12),
@@ -281,7 +300,7 @@ class _MeihuaScreenState extends State<MeihuaScreen> {
                 color: cs.errorContainer,
                 borderRadius: BorderRadius.circular(10),
               ),
-              child: Text('起卦失败：$_error',
+              child: Text('${tr('起卦失败')}：$_error',
                   style: TextStyle(fontSize: 12, color: cs.onErrorContainer)),
             ),
           ],
@@ -315,8 +334,8 @@ class _MeihuaScreenState extends State<MeihuaScreen> {
           const SizedBox(width: 8),
           Expanded(
             child: Text(
-              '宋·邵康节《梅花易数》。卦象/卦辞/爻辞取自本库易经数据。'
-              '属民俗文化参考，非吉凶指令。',
+              tr('宋·邵康节《梅花易数》。卦象/卦辞/爻辞取自本库易经数据。'
+                  '属民俗文化参考，非吉凶指令。'),
               style: TextStyle(fontSize: 12, color: cs.onTertiaryContainer),
             ),
           ),
@@ -333,10 +352,10 @@ class _MeihuaScreenState extends State<MeihuaScreen> {
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
             SegmentedButton<MeihuaMethod>(
-              segments: const [
-                ButtonSegment(value: MeihuaMethod.time, label: Text('时间')),
-                ButtonSegment(value: MeihuaMethod.number, label: Text('数字')),
-                ButtonSegment(value: MeihuaMethod.random, label: Text('随机')),
+              segments: [
+                ButtonSegment(value: MeihuaMethod.time, label: Text(tr('时间'))),
+                ButtonSegment(value: MeihuaMethod.number, label: Text(tr('数字'))),
+                ButtonSegment(value: MeihuaMethod.random, label: Text(tr('随机'))),
               ],
               selected: {_method},
               onSelectionChanged: (s) {
@@ -365,7 +384,7 @@ class _MeihuaScreenState extends State<MeihuaScreen> {
                       12,
                       (i) => DropdownMenuItem(
                         value: i,
-                        child: Text('${_kZhiNames[i]}时'),
+                        child: Text('${termShort(_kZhiNames[i])} (${tr('时')})'),
                       ),
                     ),
                     onChanged: (v) {
@@ -378,7 +397,7 @@ class _MeihuaScreenState extends State<MeihuaScreen> {
               ),
               const SizedBox(height: 4),
               Text(
-                '上卦=(年支序+月+日)%8；下卦=再+时支序%8；动爻=总和%6',
+                tr('上卦=(年支序+月+日)%8；下卦=再+时支序%8；动爻=总和%6'),
                 style: TextStyle(fontSize: 11, color: cs.onSurfaceVariant),
               ),
             ],
@@ -390,8 +409,8 @@ class _MeihuaScreenState extends State<MeihuaScreen> {
                       controller: _firstC,
                       keyboardType: TextInputType.number,
                       inputFormatters: [FilteringTextInputFormatter.digitsOnly],
-                      decoration: const InputDecoration(
-                        labelText: '第一数（上卦）',
+                      decoration: InputDecoration(
+                        labelText: tr('第一数（上卦）'),
                         isDense: true,
                       ),
                       onChanged: (_) => _compute(),
@@ -403,8 +422,8 @@ class _MeihuaScreenState extends State<MeihuaScreen> {
                       controller: _secondC,
                       keyboardType: TextInputType.number,
                       inputFormatters: [FilteringTextInputFormatter.digitsOnly],
-                      decoration: const InputDecoration(
-                        labelText: '第二数（下卦）',
+                      decoration: InputDecoration(
+                        labelText: tr('第二数（下卦）'),
                         isDense: true,
                       ),
                       onChanged: (_) => _compute(),
@@ -414,7 +433,7 @@ class _MeihuaScreenState extends State<MeihuaScreen> {
               ),
               const SizedBox(height: 4),
               Text(
-                '上卦=第一数%8；下卦=第二数%8；动爻=(两数之和)%6',
+                tr('上卦=第一数%8；下卦=第二数%8；动爻=(两数之和)%6'),
                 style: TextStyle(fontSize: 11, color: cs.onSurfaceVariant),
               ),
             ],
@@ -422,7 +441,7 @@ class _MeihuaScreenState extends State<MeihuaScreen> {
               FilledButton.icon(
                 onPressed: _compute,
                 icon: const Icon(Icons.casino_outlined),
-                label: const Text('随机起卦'),
+                label: Text(tr('随机起卦')),
               ),
             const Divider(height: 20),
             SwitchListTile(
@@ -432,11 +451,11 @@ class _MeihuaScreenState extends State<MeihuaScreen> {
               value: _shakeEnabled,
               onChanged: kShakeSupported ? _toggleShake : null,
               secondary: const Icon(Icons.vibration, size: 20),
-              title: const Text('摇一摇随机起卦', style: TextStyle(fontSize: 13)),
+              title: Text(tr('摇一摇随机起卦'), style: const TextStyle(fontSize: 13)),
               subtitle: kShakeSupported
                   ? null
-                  : const Text('当前设备无重力感应，请用下方「随机起卦」',
-                      style: TextStyle(fontSize: 11)),
+                  : Text(tr('当前设备无重力感应，请用下方「随机起卦」'),
+                      style: const TextStyle(fontSize: 11)),
             ),
           ],
         ),
@@ -455,27 +474,28 @@ class _MeihuaScreenState extends State<MeihuaScreen> {
             Row(
               children: [
                 Chip(
-                  label: Text(c.methodLabel),
+                  label: Text(trTokens(c.methodLabel)),
                   visualDensity: VisualDensity.compact,
                 ),
                 const SizedBox(width: 8),
-                Text('动爻：第${c.movingYao}爻',
+                Text('${tr('动爻')}：${trf('第{0}爻', [c.movingYao])}',
                     style: TextStyle(fontSize: 12, color: cs.onSurfaceVariant)),
               ],
             ),
             const SizedBox(height: 10),
-            Text(c.main.name,
+            Text(term(c.main.name),
                 style: const TextStyle(fontSize: 22, fontWeight: FontWeight.bold)),
             const SizedBox(height: 2),
             Text(
-              '上${kTrigrams[c.main.upper].name}${kTrigrams[c.main.upper].symbol}'
-              ' · 下${kTrigrams[c.main.lower].name}${kTrigrams[c.main.lower].symbol}',
+              '${tr('上卦')}${termShort(kTrigrams[c.main.upper].name)}${kTrigrams[c.main.upper].symbol}'
+              ' · ${tr('下卦')}${termShort(kTrigrams[c.main.lower].name)}${kTrigrams[c.main.lower].symbol}',
               style: TextStyle(fontSize: 13, color: cs.onSurfaceVariant),
             ),
             const SizedBox(height: 12),
-            _quoteBox(cs, '卦辞', c.main.judgement),
+            _quoteBox(cs, tr('卦辞'), _ft.show(c.main.judgement)),
             const SizedBox(height: 8),
-            _quoteBox(cs, '动爻爻辞（第${c.movingYao}爻）', c.movingYaoCi),
+            _quoteBox(cs, '${tr('动爻爻辞')}（${trf('第{0}爻', [c.movingYao])}）',
+                _ft.show(c.movingYaoCi)),
           ],
         ),
       ),
@@ -489,7 +509,7 @@ class _MeihuaScreenState extends State<MeihuaScreen> {
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
-            Text('体用生克',
+            Text(tr('体用生克'),
                 style: TextStyle(
                     fontSize: 15,
                     fontWeight: FontWeight.bold,
@@ -498,12 +518,12 @@ class _MeihuaScreenState extends State<MeihuaScreen> {
             Row(
               children: [
                 Expanded(
-                  child: _guaBox(cs, '体卦（我）', c.ti, c.tiWuxing,
+                  child: _guaBox(cs, tr('体卦（我）'), c.ti, c.tiWuxing,
                       c.tiWangShuai.label, cs.primaryContainer),
                 ),
                 const SizedBox(width: 8),
                 Expanded(
-                  child: _guaBox(cs, '用卦（事）', c.yong, c.yongWuxing, '', null),
+                  child: _guaBox(cs, tr('用卦（事）'), c.yong, c.yongWuxing, '', null),
                 ),
               ],
             ),
@@ -518,12 +538,12 @@ class _MeihuaScreenState extends State<MeihuaScreen> {
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
-                  Text('${c.tiWuxing} 体 · ${c.yongWuxing} 用 → ${c.mainRelation.label}',
+                  Text('${termShort(c.tiWuxing)} ${tr('体')} · ${termShort(c.yongWuxing)} ${tr('用')} → ${trTokens(c.mainRelation.label)}',
                       style: const TextStyle(
                           fontSize: 14, fontWeight: FontWeight.bold)),
                   const SizedBox(height: 4),
                   Text(
-                    '月建${c.monthBranch}（${_zhiWuxing(c.monthBranch)}），体卦${c.tiWangShuai.label}。${c.verdict}',
+                    '${tr('月建')}${termShort(c.monthBranch)}（${termShort(_zhiWuxing(c.monthBranch))}），${tr('体卦')}${trTokens(c.tiWangShuai.label)}。${_ft.show(c.verdict)}',
                     style: const TextStyle(fontSize: 13, height: 1.5),
                   ),
                 ],
@@ -542,7 +562,7 @@ class _MeihuaScreenState extends State<MeihuaScreen> {
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
-            Text('三阶段推演（主 → 互 → 变）',
+            Text(tr('三阶段推演（主 → 互 → 变）'),
                 style: TextStyle(
                     fontSize: 15,
                     fontWeight: FontWeight.bold,
@@ -554,20 +574,20 @@ class _MeihuaScreenState extends State<MeihuaScreen> {
                     crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
                       SizedBox(
-                        width: 92,
-                        child: Text('${s.name} · ${s.hexName}',
+                        width: 110,
+                        child: Text('${trTokens(s.name)} · ${termShort(s.hexName)}',
                             style: const TextStyle(
                                 fontSize: 12, fontWeight: FontWeight.w600)),
                       ),
                       Expanded(
-                        child: Text(s.detail,
+                        child: Text(trTokens(s.detail),
                             style: const TextStyle(fontSize: 12, height: 1.4)),
                       ),
                     ],
                   ),
                 )),
             const Divider(height: 20),
-            Text('互卦 ${c.mutual.name} · 变卦 ${c.changed.name}',
+            Text('${tr('互卦')} ${term(c.mutual.name)} · ${tr('变卦')} ${term(c.changed.name)}',
                 style: TextStyle(fontSize: 12, color: cs.onSurfaceVariant)),
           ],
         ),
@@ -584,15 +604,15 @@ class _MeihuaScreenState extends State<MeihuaScreen> {
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
-            Text('八卦取象',
+            Text(tr('八卦取象'),
                 style: TextStyle(
                     fontSize: 15,
                     fontWeight: FontWeight.bold,
                     color: cs.primary)),
             const SizedBox(height: 8),
-            _xiangRow('体', tiX),
+            _xiangRow(tr('体'), tiX),
             const SizedBox(height: 8),
-            _xiangRow('用', yongX),
+            _xiangRow(tr('用'), yongX),
           ],
         ),
       ),
@@ -603,10 +623,10 @@ class _MeihuaScreenState extends State<MeihuaScreen> {
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
-        Text('$role · ${x.name}（${x.wuxing} · ${x.direction}）',
+        Text('$role · ${termShort(x.name)}（${termShort(x.wuxing)} · ${trTokens(x.direction)}）',
             style: const TextStyle(fontSize: 13, fontWeight: FontWeight.w600)),
         const SizedBox(height: 2),
-        Text('家庭：${x.family}｜身体：${x.body}｜物象：${x.matters}',
+        Text('${tr('家庭')}：${trTokens(x.family)}｜${tr('身体')}：${trTokens(x.body)}｜${tr('物象')}：${trTokens(x.matters)}',
             style: const TextStyle(fontSize: 12, height: 1.5)),
       ],
     );
@@ -623,7 +643,7 @@ class _MeihuaScreenState extends State<MeihuaScreen> {
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          Text('推算过程',
+          Text(tr('推算过程'),
               style: TextStyle(
                   fontSize: 11,
                   fontWeight: FontWeight.w600,
@@ -631,7 +651,7 @@ class _MeihuaScreenState extends State<MeihuaScreen> {
           const SizedBox(height: 4),
           ...c.trace.map((t) => Padding(
                 padding: const EdgeInsets.only(bottom: 2),
-                child: Text(t, style: const TextStyle(fontSize: 12)),
+                child: Text(trTokens(t), style: const TextStyle(fontSize: 12)),
               )),
         ],
       ),
@@ -675,10 +695,10 @@ class _MeihuaScreenState extends State<MeihuaScreen> {
           Text(role,
               style: TextStyle(fontSize: 11, color: cs.onSurfaceVariant)),
           const SizedBox(height: 2),
-          Text('${t.name}${t.symbol}',
+          Text('${termShort(t.name)}${t.symbol}',
               style: const TextStyle(
                   fontSize: 18, fontWeight: FontWeight.bold)),
-          Text('$wx${extra.isEmpty ? '' : ' · $extra'}',
+          Text('${termShort(wx)}${extra.isEmpty ? '' : ' · ${trTokens(extra)}'}',
               style: const TextStyle(fontSize: 12)),
         ],
       ),

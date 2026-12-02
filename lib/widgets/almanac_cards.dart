@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 
+import '../i18n/i18n.dart';
 import '../services/lunar_almanac_service.dart';
 import '../theme/app_colors.dart';
 
@@ -24,7 +25,7 @@ class AlmanacSwipeHint extends StatelessWidget {
           const SizedBox(width: 6),
           Expanded(
             child: Text(
-              '左/右滑切换前一天 / 后一天（亦可用右上角日期按钮）',
+              tr('左/右滑切换前一天 / 后一天（亦可用右上角日期按钮）'),
               style: TextStyle(fontSize: 12, color: cs.onSurfaceVariant),
             ),
           ),
@@ -53,7 +54,7 @@ class AlmanacDisclaimer extends StatelessWidget {
           const SizedBox(width: 8),
           Expanded(
             child: Text(
-              '黄历内容属民俗文化参考，宜忌冲煞仅为传统通胜口径，非行事指令。',
+              tr('黄历内容属民俗文化参考，宜忌冲煞仅为传统通胜口径，非行事指令。'),
               style: TextStyle(fontSize: 12, color: cs.onTertiaryContainer),
             ),
           ),
@@ -88,8 +89,7 @@ class AlmanacDateHeader extends StatelessWidget {
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
                   Text(
-                    '${almanac.solar.year}年${almanac.solar.month}月'
-                    '${almanac.solar.day}日 · 周${almanac.weekdayName}',
+                    '${almanac.solar.day.toString().padLeft(2, '0')}/${almanac.solar.month.toString().padLeft(2, '0')}/${almanac.solar.year} · ${termShort('周${almanac.weekdayName}')}',
                     style: const TextStyle(
                       fontSize: 16,
                       fontWeight: FontWeight.bold,
@@ -97,13 +97,13 @@ class AlmanacDateHeader extends StatelessWidget {
                   ),
                   const SizedBox(height: 4),
                   Text(
-                    almanac.lunarText,
+                    trTokens(almanac.lunarText),
                     style: TextStyle(fontSize: 12, color: cs.onSurfaceVariant),
                   ),
                   const SizedBox(height: 4),
                   Text(
-                    '年柱 ${almanac.ganzhiYear} · 月柱 ${almanac.ganzhiMonth}'
-                    ' · 日柱 ${almanac.ganzhiDay}',
+                    '${tr('年柱')} ${termShort(almanac.ganzhiYear)} · ${tr('月柱')} ${termShort(almanac.ganzhiMonth)}'
+                    ' · ${tr('日柱')} ${termShort(almanac.ganzhiDay)}',
                     style: TextStyle(fontSize: 12, color: cs.onSurfaceVariant),
                   ),
                 ],
@@ -112,7 +112,7 @@ class AlmanacDateHeader extends StatelessWidget {
             if (tagText != null)
               Flexible(
                 child: _AlmanacTag(
-                  text: tagText,
+                  text: trTokens(tagText, compact: true),
                   color:
                       almanac.solarTerm != null ? cs.primary : cs.secondary,
                 ),
@@ -148,9 +148,10 @@ class AlmanacJianChuCard extends StatelessWidget {
               ),
               alignment: Alignment.center,
               child: Text(
-                almanac.jianChu,
+                termShort(almanac.jianChu),
+                textAlign: TextAlign.center,
                 style: TextStyle(
-                  fontSize: 34,
+                  fontSize: I18n.isZh ? 34 : 20,
                   fontWeight: FontWeight.bold,
                   color: cs.onPrimaryContainer,
                 ),
@@ -162,12 +163,12 @@ class AlmanacJianChuCard extends StatelessWidget {
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
                   Text(
-                    '建除十二神',
+                    tr('建除十二神'),
                     style: TextStyle(fontSize: 13, color: cs.onSurfaceVariant),
                   ),
                   const SizedBox(height: 2),
                   Text(
-                    '${almanac.jianChu}日 · ${almanac.chong} · ${almanac.sha}',
+                    '${term(almanac.jianChu)} · ${trTokens(almanac.chong)} · ${trTokens(almanac.sha)}',
                     style: const TextStyle(
                       fontSize: 16,
                       fontWeight: FontWeight.w600,
@@ -218,7 +219,7 @@ class AlmanacZodiacChongCard extends StatelessWidget {
                   const SizedBox(width: 8),
                   Expanded(
                     child: Text(
-                      '今日相冲你的本命生肖（${almanac.chongZodiac}），诸事谨慎',
+                      trf('今日相冲你的本命生肖（{0}），诸事谨慎', [termShort(almanac.chongZodiac)]),
                       style: TextStyle(
                         fontSize: 13,
                         fontWeight: FontWeight.w600,
@@ -236,14 +237,14 @@ class AlmanacZodiacChongCard extends StatelessWidget {
                   child: Column(
                     crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
-                      Text('当日生肖',
+                      Text(tr('当日生肖'),
                           style: TextStyle(
                               fontSize: 13, color: cs.onSurfaceVariant)),
                       const SizedBox(height: 4),
                       Text(
-                        almanac.dayZodiac,
+                        term(almanac.dayZodiac),
                         style: TextStyle(
-                          fontSize: 30,
+                          fontSize: I18n.isZh ? 30 : 22,
                           fontWeight: FontWeight.bold,
                           color: cs.onPrimaryContainer,
                         ),
@@ -256,14 +257,14 @@ class AlmanacZodiacChongCard extends StatelessWidget {
                   child: Column(
                     crossAxisAlignment: CrossAxisAlignment.end,
                     children: [
-                      Text('相冲生肖',
+                      Text(tr('相冲生肖'),
                           style: TextStyle(
                               fontSize: 13, color: cs.onSurfaceVariant)),
                       const SizedBox(height: 4),
                       Text(
-                        almanac.chongZodiac,
+                        term(almanac.chongZodiac),
                         style: TextStyle(
-                          fontSize: 30,
+                          fontSize: I18n.isZh ? 30 : 22,
                           fontWeight: FontWeight.bold,
                           color: clashWithUser
                               ? cs.onErrorContainer
@@ -302,14 +303,17 @@ class AlmanacTongShengCard extends StatelessWidget {
               children: [
                 Icon(Icons.auto_awesome_outlined, size: 18, color: cs.tertiary),
                 const SizedBox(width: 8),
-                const Text(
-                  '通胜要览',
-                  style: TextStyle(fontSize: 14, fontWeight: FontWeight.bold),
+                Text(
+                  tr('通胜要览'),
+                  style: const TextStyle(fontSize: 14, fontWeight: FontWeight.bold),
                 ),
                 const SizedBox(width: 6),
-                Text(
-                  '玉匣记通书',
-                  style: TextStyle(fontSize: 11, color: cs.onSurfaceVariant),
+                Flexible(
+                  child: Text(
+                    tr('玉匣记通书'),
+                    overflow: TextOverflow.ellipsis,
+                    style: TextStyle(fontSize: 11, color: cs.onSurfaceVariant),
+                  ),
                 ),
               ],
             ),
@@ -323,7 +327,7 @@ class AlmanacTongShengCard extends StatelessWidget {
                   child: Column(
                     crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
-                      const Text('黄道吉时', style: TextStyle(fontSize: 12)),
+                      Text(tr('黄道吉时'), style: const TextStyle(fontSize: 12)),
                       const SizedBox(height: 4),
                       Wrap(
                         spacing: 6,
@@ -333,7 +337,7 @@ class AlmanacTongShengCard extends StatelessWidget {
                               (s) => Chip(
                                 backgroundColor: cs.primaryContainer
                                     .withValues(alpha: 0.5),
-                                label: Text(s,
+                                label: Text(trTokens(s),
                                     style:
                                         TextStyle(color: cs.onPrimaryContainer)),
                                 visualDensity: VisualDensity.compact,
@@ -349,19 +353,19 @@ class AlmanacTongShengCard extends StatelessWidget {
             const SizedBox(height: 10),
             _TongShengRow(
               icon: Icons.account_balance_wallet_outlined,
-              label: '财神',
+              label: tr('财神'),
               value: almanac.caiShen,
               color: cs.secondary,
             ),
             _TongShengRow(
               icon: Icons.favorite_outline,
-              label: '喜神',
+              label: tr('喜神'),
               value: almanac.xiShen,
               color: cs.tertiary,
             ),
             _TongShengRow(
               icon: Icons.stars_outlined,
-              label: '福神',
+              label: tr('福神'),
               value: almanac.fuShen,
               color: cs.primary,
             ),
@@ -395,12 +399,13 @@ class _TongShengRow extends StatelessWidget {
         children: [
           Icon(icon, size: 18, color: color),
           const SizedBox(width: 8),
-          SizedBox(
-            width: 36,
+          ConstrainedBox(
+            constraints: const BoxConstraints(minWidth: 56),
             child: Text(label, style: const TextStyle(fontSize: 13)),
           ),
+          const SizedBox(width: 8),
           Text(
-            '$value方',
+            trTokens('$value方'),
             style: TextStyle(
               fontSize: 13,
               fontWeight: FontWeight.w600,
@@ -429,9 +434,9 @@ class AlmanacPengZuCard extends StatelessWidget {
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
-            const Text(
-              '彭祖百忌',
-              style: TextStyle(fontSize: 14, fontWeight: FontWeight.bold),
+            Text(
+              tr('彭祖百忌'),
+              style: const TextStyle(fontSize: 14, fontWeight: FontWeight.bold),
             ),
             const SizedBox(height: 8),
             ...almanac.pengZu.map(
@@ -441,7 +446,7 @@ class AlmanacPengZuCard extends StatelessWidget {
                   children: [
                     Icon(Icons.format_quote, size: 16, color: cs.primary),
                     const SizedBox(width: 8),
-                    Expanded(child: Text(p, style: const TextStyle(fontSize: 13))),
+                    Expanded(child: Text(trTokens(p), style: const TextStyle(fontSize: 13))),
                   ],
                 ),
               ),
@@ -484,7 +489,7 @@ class AlmanacYiJiCard extends StatelessWidget {
                 Icon(icon, size: 18, color: color),
                 const SizedBox(width: 8),
                 Text(
-                  kind,
+                  tr(kind),
                   style: const TextStyle(
                     fontSize: 14,
                     fontWeight: FontWeight.bold,
@@ -500,7 +505,7 @@ class AlmanacYiJiCard extends StatelessWidget {
                   .map(
                     (s) => Chip(
                       backgroundColor: chipColor,
-                      label: Text(s, style: TextStyle(color: color)),
+                      label: Text(trTokens(s), style: TextStyle(color: color)),
                       visualDensity: VisualDensity.compact,
                     ),
                   )
@@ -582,7 +587,7 @@ class _YiJiColumn extends StatelessWidget {
             Icon(icon, size: 18, color: color),
             const SizedBox(width: 8),
             Text(
-              kind,
+              tr(kind),
               style: const TextStyle(
                 fontSize: 14,
                 fontWeight: FontWeight.bold,
@@ -598,7 +603,7 @@ class _YiJiColumn extends StatelessWidget {
               .map(
                 (s) => Chip(
                   backgroundColor: chipColor,
-                  label: Text(s, style: TextStyle(color: color)),
+                  label: Text(trTokens(s), style: TextStyle(color: color)),
                   visualDensity: VisualDensity.compact,
                 ),
               )
@@ -629,9 +634,9 @@ class AlmanacFestivalCard extends StatelessWidget {
               children: [
                 Icon(Icons.celebration_outlined, size: 18, color: cs.secondary),
                 const SizedBox(width: 8),
-                const Text(
-                  '节日',
-                  style: TextStyle(fontSize: 14, fontWeight: FontWeight.bold),
+                Text(
+                  tr('节日'),
+                  style: const TextStyle(fontSize: 14, fontWeight: FontWeight.bold),
                 ),
               ],
             ),
@@ -644,7 +649,7 @@ class AlmanacFestivalCard extends StatelessWidget {
                     (f) => Chip(
                       backgroundColor: cs.secondaryContainer,
                       label: Text(
-                        f,
+                        trTokens(f),
                         style: TextStyle(color: cs.onSecondaryContainer),
                       ),
                       visualDensity: VisualDensity.compact,
@@ -680,13 +685,13 @@ class AlmanacDeityFestivalCard extends StatelessWidget {
                 Icon(Icons.temple_buddhist_outlined,
                     size: 18, color: cs.tertiary),
                 const SizedBox(width: 8),
-                const Text(
-                  '神仙节日',
-                  style: TextStyle(fontSize: 14, fontWeight: FontWeight.bold),
+                Text(
+                  tr('神仙节日'),
+                  style: const TextStyle(fontSize: 14, fontWeight: FontWeight.bold),
                 ),
                 const SizedBox(width: 6),
                 Text(
-                  '玉匣记',
+                  tr('玉匣记'),
                   style: TextStyle(fontSize: 11, color: cs.onSurfaceVariant),
                 ),
               ],
@@ -700,7 +705,7 @@ class AlmanacDeityFestivalCard extends StatelessWidget {
                     (f) => Chip(
                       backgroundColor: cs.tertiaryContainer.withValues(alpha: 0.6),
                       label: Text(
-                        f,
+                        trTokens(f),
                         style: TextStyle(color: cs.onTertiaryContainer),
                       ),
                       visualDensity: VisualDensity.compact,
@@ -735,14 +740,17 @@ class AlmanacChaoshanCard extends StatelessWidget {
               children: [
                 Icon(Icons.festival_outlined, size: 18, color: cs.primary),
                 const SizedBox(width: 8),
-                const Text(
-                  '潮汕节俗',
-                  style: TextStyle(fontSize: 14, fontWeight: FontWeight.bold),
+                Text(
+                  tr('潮汕节俗'),
+                  style: const TextStyle(fontSize: 14, fontWeight: FontWeight.bold),
                 ),
                 const SizedBox(width: 6),
-                Text(
-                  '潮汕神诞 · 初一十五拜伯公',
-                  style: TextStyle(fontSize: 11, color: cs.onSurfaceVariant),
+                Flexible(
+                  child: Text(
+                    tr('潮汕神诞 · 初一十五拜伯公'),
+                    overflow: TextOverflow.ellipsis,
+                    style: TextStyle(fontSize: 11, color: cs.onSurfaceVariant),
+                  ),
                 ),
               ],
             ),
@@ -755,7 +763,7 @@ class AlmanacChaoshanCard extends StatelessWidget {
                     (f) => Chip(
                       backgroundColor: cs.primaryContainer.withValues(alpha: 0.5),
                       label: Text(
-                        f,
+                        trTokens(f),
                         style: TextStyle(color: cs.onPrimaryContainer),
                       ),
                       visualDensity: VisualDensity.compact,

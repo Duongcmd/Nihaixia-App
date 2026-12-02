@@ -3,6 +3,7 @@ import 'package:sxwnl_spa_dart/sxwnl_spa_dart.dart';
 
 import '../data/chaoshan_festival_data.dart';
 import '../data/yuxiaji_deity_data.dart';
+import '../i18n/i18n.dart';
 import '../widgets/state_view.dart';
 
 /// 农历节日 / 神诞检索页。
@@ -87,9 +88,9 @@ List<FestivalEntry> filterFestivalEntries(
   if (q.isEmpty) return all;
   return all
       .where((e) =>
-          e.names.any((n) => n.contains(q)) ||
+          e.names.any((n) => I18n.matchesVi(n, q) || I18n.matchesVi(trTokens(n), q)) ||
           e.lunarLabel.contains(q) ||
-          e.sourceLabel.contains(q))
+          I18n.matchesVi(e.sourceLabel, q))
       .toList();
 }
 
@@ -122,7 +123,7 @@ class _FestivalLookupScreenState extends State<FestivalLookupScreen> {
     final cs = Theme.of(context).colorScheme;
     final list = filterFestivalEntries(_all, _query);
     return Scaffold(
-      appBar: AppBar(title: const Text('农历节日 · 神诞')),
+      appBar: AppBar(title: Text(tr('农历节日 · 神诞'))),
       body: Column(
         children: [
           Padding(
@@ -132,13 +133,13 @@ class _FestivalLookupScreenState extends State<FestivalLookupScreen> {
               onChanged: (v) => setState(() => _query = v),
               decoration: InputDecoration(
                 prefixIcon: const Icon(Icons.search),
-                hintText: '搜神诞 / 节俗，如：妈祖、天公、双忠',
+                hintText: tr('搜神诞 / 节俗，如：妈祖、天公、双忠'),
                 isDense: true,
                 border: const OutlineInputBorder(),
                 suffixIcon: _query.isEmpty
                     ? null
                     : IconButton(
-                        tooltip: '清空',
+                        tooltip: tr('清空'),
                         icon: const Icon(Icons.clear),
                         onPressed: () {
                           _ctrl.clear();
@@ -153,14 +154,14 @@ class _FestivalLookupScreenState extends State<FestivalLookupScreen> {
             child: Padding(
               padding: const EdgeInsets.symmetric(horizontal: 16),
               child: Text(
-                '共 ${list.length} 条 · 公历按 $_year 年档推算',
+                trf('共 {0} 条 · 公历按 {1} 年档推算', [list.length, _year]),
                 style: TextStyle(fontSize: 11, color: cs.onSurfaceVariant),
               ),
             ),
           ),
           Expanded(
             child: list.isEmpty
-                ? StateView.empty(title: '未找到「$_query」相关的神诞 / 节俗')
+                ? StateView.empty(title: trf('未找到「{0}」相关的神诞 / 节俗', [_query]))
                 : ListView.builder(
                     padding: const EdgeInsets.fromLTRB(16, 8, 16, 16),
                     itemCount: list.length,
@@ -186,7 +187,7 @@ class _FestivalLookupScreenState extends State<FestivalLookupScreen> {
             Row(
               children: [
                 Text(
-                  e.lunarLabel,
+                  trTokens(e.lunarLabel),
                   style: TextStyle(
                     fontSize: 13,
                     fontWeight: FontWeight.bold,
@@ -195,19 +196,21 @@ class _FestivalLookupScreenState extends State<FestivalLookupScreen> {
                 ),
                 const SizedBox(width: 8),
                 Text(
-                  e.sourceLabel,
+                  trTokens(e.sourceLabel),
                   style: TextStyle(fontSize: 11, color: cs.onSurfaceVariant),
                 ),
                 const Spacer(),
                 Text(
-                  solar == null ? '当年无此日' : '公历 ${solar.month}月${solar.day}日',
+                  solar == null
+                      ? tr('当年无此日')
+                      : '${tr('公历')} ${solar.day}/${solar.month}',
                   style: TextStyle(fontSize: 11, color: cs.onSurfaceVariant),
                 ),
               ],
             ),
             const SizedBox(height: 6),
             Text(
-              e.names.join(' · '),
+              e.names.map((n) => trTokens(n)).join(' · '),
               style: const TextStyle(fontSize: 14, height: 1.4),
             ),
           ],

@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 
 import '../data/neijing_data.dart';
+import '../i18n/i18n.dart';
 import '../widgets/keep_alive_tab.dart';
 import 'guji_library_screen.dart';
 import 'neijing_entries_screen.dart';
@@ -20,10 +21,10 @@ class NeijingKnowledgeScreen extends StatelessWidget {
       length: 3,
       child: Scaffold(
         appBar: AppBar(
-          title: const Text('黄帝内经 · 速查'),
+          title: Text(tr('黄帝内经 · 速查')),
           actions: [
             IconButton(
-              tooltip: '结构化条目（十维度）',
+              tooltip: tr('结构化条目（十维度）'),
               icon: const Icon(Icons.grid_view_outlined),
               onPressed: () {
                 Navigator.push(
@@ -35,7 +36,7 @@ class NeijingKnowledgeScreen extends StatelessWidget {
               },
             ),
             IconButton(
-              tooltip: '全文阅读库',
+              tooltip: tr('全文阅读库'),
               icon: const Icon(Icons.menu_book_outlined),
               onPressed: () {
                 Navigator.push(
@@ -47,7 +48,7 @@ class NeijingKnowledgeScreen extends StatelessWidget {
               },
             ),
             IconButton(
-              tooltip: '全文搜索',
+              tooltip: tr('全文搜索'),
               icon: const Icon(Icons.search),
               onPressed: () {
                 Navigator.push(
@@ -59,7 +60,7 @@ class NeijingKnowledgeScreen extends StatelessWidget {
               },
             ),
             IconButton(
-              tooltip: '古籍原文（灵枢 / 针灸大成）',
+              tooltip: tr('古籍原文（灵枢 / 针灸大成）'),
               icon: const Icon(Icons.auto_stories_outlined),
               onPressed: () {
                 Navigator.push(
@@ -71,11 +72,11 @@ class NeijingKnowledgeScreen extends StatelessWidget {
               },
             ),
           ],
-          bottom: const TabBar(
+          bottom: TabBar(
             tabs: [
-              Tab(text: '脏象', icon: Icon(Icons.account_tree_outlined)),
-              Tab(text: '望诊', icon: Icon(Icons.remove_red_eye_outlined)),
-              Tab(text: '脉诊', icon: Icon(Icons.monitor_heart_outlined)),
+              Tab(text: tr('脏象'), icon: const Icon(Icons.account_tree_outlined)),
+              Tab(text: tr('望诊'), icon: const Icon(Icons.remove_red_eye_outlined)),
+              Tab(text: tr('脉诊'), icon: const Icon(Icons.monitor_heart_outlined)),
             ],
           ),
         ),

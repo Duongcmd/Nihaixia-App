@@ -5,6 +5,7 @@ import 'bookmarks_screen.dart';
 import 'tools_screen.dart';
 import '../services/update_service.dart';
 import '../services/whats_new_service.dart';
+import '../i18n/i18n.dart';
 import '../utils/responsive.dart';
 import '../widgets/update_dialog.dart';
 
@@ -50,12 +51,18 @@ class _HomeScreenState extends State<HomeScreen> {
     }
   }
 
-  final List<Widget> _screens = [
-    const KnowledgeScreen(),
-    const ToolsScreen(),
-    const ChatScreen(),
-    const BookmarksScreen(),
-  ];
+  String? _screensLang;
+  late List<Widget> _screens = _buildScreens(I18n.lang);
+
+  List<Widget> _buildScreens(String lang) {
+    _screensLang = lang;
+    return [
+      KnowledgeScreen(key: ValueKey('k_$lang')),
+      ToolsScreen(key: ValueKey('t_$lang')),
+      ChatScreen(key: ValueKey('c_$lang')),
+      BookmarksScreen(key: ValueKey('b_$lang')),
+    ];
+  }
 
   static const _destinations = <_Dest>[
     _Dest(
@@ -86,6 +93,9 @@ class _HomeScreenState extends State<HomeScreen> {
     // 宽屏（电脑浏览器 / 平板横屏）改用左侧常驻导航：底部导航在 1000dp 以上的
     // 窗口里既远又空，且会把整个内容区挤成一条竖长条。
     final useSideNav = context.useSideNav;
+    if (_screensLang != I18n.lang) {
+      _screens = _buildScreens(I18n.lang);
+    }
 
     return MediaQuery(
       data: MediaQuery.of(
@@ -121,7 +131,7 @@ class _HomeScreenState extends State<HomeScreen> {
                     NavigationDestination(
                       icon: Icon(d.icon),
                       selectedIcon: Icon(d.selectedIcon),
-                      label: d.label,
+                      label: tr(d.label),
                     ),
                 ],
               ),
@@ -172,12 +182,14 @@ class _SideNav extends StatelessWidget {
                 children: [
                   Icon(Icons.local_hospital, color: cs.primary, size: 22),
                   const SizedBox(width: 10),
-                  Text(
-                    '汉唐中医',
-                    style: TextStyle(
-                      fontSize: 16,
-                      fontWeight: FontWeight.bold,
-                      color: cs.primary,
+                  Expanded(
+                    child: Text(
+                      tr('汉唐中医'),
+                      style: TextStyle(
+                        fontSize: 16,
+                        fontWeight: FontWeight.bold,
+                        color: cs.primary,
+                      ),
                     ),
                   ),
                 ],
@@ -193,7 +205,7 @@ class _SideNav extends StatelessWidget {
             Padding(
               padding: const EdgeInsets.all(16),
               child: Text(
-                '纯离线 · 仅供学习参考',
+                tr('纯离线 · 仅供学习参考'),
                 style: TextStyle(fontSize: 11, color: cs.onSurfaceVariant),
               ),
             ),
@@ -237,12 +249,14 @@ class _SideNavItem extends StatelessWidget {
                   color: fg,
                 ),
                 const SizedBox(width: 14),
-                Text(
-                  dest.label,
-                  style: TextStyle(
-                    fontSize: 14,
-                    color: fg,
-                    fontWeight: selected ? FontWeight.bold : FontWeight.normal,
+                Expanded(
+                  child: Text(
+                    tr(dest.label),
+                    style: TextStyle(
+                      fontSize: 14,
+                      color: fg,
+                      fontWeight: selected ? FontWeight.bold : FontWeight.normal,
+                    ),
                   ),
                 ),
               ],

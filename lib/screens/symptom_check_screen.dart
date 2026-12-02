@@ -5,6 +5,7 @@ import '../data/settings_repository.dart';
 import '../engine/diagnostic_engine.dart';
 import '../engine/diagnostic_rules.dart';
 import '../models/diagnosis.dart';
+import '../i18n/i18n.dart';
 import 'formula_detail_screen.dart';
 
 /// 症状自查：把辨证引擎的「十问」做成一页式勾选表，一次出结果。
@@ -95,7 +96,7 @@ class _SymptomCheckScreenState extends State<SymptomCheckScreen> {
     if (!mounted) return;
     if (result == null) {
       ScaffoldMessenger.of(context).showSnackBar(
-        const SnackBar(content: Text('信息不足，无法给出结论；请多选几项后再试')),
+        SnackBar(content: Text(tr('信息不足，无法给出结论；请多选几项后再试'))),
       );
       return;
     }
@@ -119,18 +120,18 @@ class _SymptomCheckScreenState extends State<SymptomCheckScreen> {
               Icon(Icons.verified_outlined,
                   color: Theme.of(context).colorScheme.primary),
               const SizedBox(width: 8),
-              Text('倪师六条健康基线全部达标',
+              Text(tr('倪师六条健康基线全部达标'),
                   style: Theme.of(context)
                       .textTheme
                       .titleMedium
                       ?.copyWith(fontWeight: FontWeight.bold)),
             ]),
             const SizedBox(height: 12),
-            const Text(
-              '一觉到天亮、晨起排便成形、小便淡黄一天 5-7 次、手脚温热、'
-              '有胃口食之有味、早起床精神好。\n\n'
-              '继续保持：不熬夜、忌生冷、七分饱、顺应时辰。',
-              style: TextStyle(fontSize: 13, height: 1.7),
+            Text(
+              tr('一觉到天亮、晨起排便成形、小便淡黄一天 5-7 次、手脚温热、'
+                  '有胃口食之有味、早起床精神好。\n\n'
+                  '继续保持：不熬夜、忌生冷、七分饱、顺应时辰。'),
+              style: const TextStyle(fontSize: 13, height: 1.7),
             ),
           ],
         ),
@@ -155,7 +156,7 @@ class _SymptomCheckScreenState extends State<SymptomCheckScreen> {
           controller: scrollCtrl,
           padding: const EdgeInsets.fromLTRB(20, 16, 20, 28),
           children: [
-            Text('自查结果',
+            Text(tr('自查结果'),
                 style: Theme.of(context)
                     .textTheme
                     .titleMedium
@@ -163,26 +164,26 @@ class _SymptomCheckScreenState extends State<SymptomCheckScreen> {
             const SizedBox(height: 12),
             Row(
               children: [
-                _pill('${r.meridian}病', cs.primary),
+                _pill(termShort(r.meridian), cs.primary),
                 const SizedBox(width: 8),
-                _pill('置信度 ${(r.confidence * 100).round()}%',
+                _pill('${tr('置信度')} ${(r.confidence * 100).round()}%',
                     cs.surfaceContainerHighest),
               ],
             ),
             const SizedBox(height: 12),
-            Text(r.pattern,
+            Text(trTokens(r.pattern),
                 style: const TextStyle(
                     fontSize: 18, fontWeight: FontWeight.bold, height: 1.4)),
             if (r.patternDetail.isNotEmpty) ...[
               const SizedBox(height: 6),
-              Text(r.patternDetail,
+              Text(trTokens(r.patternDetail),
                   style: TextStyle(
                       fontSize: 13,
                       height: 1.6,
                       color: cs.onSurfaceVariant)),
             ],
             const SizedBox(height: 16),
-            Text('参考方剂',
+            Text(tr('参考方剂'),
                 style: TextStyle(
                     fontSize: 13,
                     fontWeight: FontWeight.bold,
@@ -197,7 +198,7 @@ class _SymptomCheckScreenState extends State<SymptomCheckScreen> {
                     : r.recommendedFormulas)
                   ActionChip(
                     avatar: const Icon(Icons.medication_outlined, size: 16),
-                    label: Text(name),
+                    label: Text(term(name)),
                     // 点进去看组成、剂量与「见于经典」原文
                     onPressed: () {
                       final f = FormulaRepository.getByName(name);
@@ -213,30 +214,30 @@ class _SymptomCheckScreenState extends State<SymptomCheckScreen> {
             ),
             if (r.matchedSymptoms.isNotEmpty) ...[
               const SizedBox(height: 16),
-              Text('命中的症状',
+              Text(tr('命中的症状'),
                   style: TextStyle(
                       fontSize: 13,
                       fontWeight: FontWeight.bold,
                       color: cs.primary)),
               const SizedBox(height: 6),
-              Text(r.matchedSymptoms.join('、'),
+              Text(r.matchedSymptoms.map((s) => trTokens(s)).join('、'),
                   style: const TextStyle(fontSize: 12, height: 1.6)),
             ],
             if (r.explanation.isNotEmpty) ...[
               const SizedBox(height: 16),
-              Text('为什么这样辨',
+              Text(tr('为什么这样辨'),
                   style: TextStyle(
                       fontSize: 13,
                       fontWeight: FontWeight.bold,
                       color: cs.primary)),
               const SizedBox(height: 6),
-              Text(r.explanation,
+              Text(trTokens(r.explanation),
                   style: const TextStyle(fontSize: 12, height: 1.7)),
             ],
             const SizedBox(height: 16),
             Text(
-              '本结果由本地规则引擎按倪师讲义规则生成，仅供学习参考，不构成诊疗建议。'
-              '结论偏倚可能来自勾选项不全或有相互矛盾的描述，症状复杂请用聊天式问诊逐项确认。',
+              tr('本结果由本地规则引擎按倪师讲义规则生成，仅供学习参考，不构成诊疗建议。'
+                  '结论偏倚可能来自勾选项不全或有相互矛盾的描述，症状复杂请用聊天式问诊逐项确认。'),
               style: TextStyle(fontSize: 11, height: 1.6, color: cs.onSurfaceVariant),
             ),
           ],
@@ -264,7 +265,7 @@ class _SymptomCheckScreenState extends State<SymptomCheckScreen> {
     final enough = _tempKey != null && _selected.length >= _minAnswered;
     return Scaffold(
       appBar: AppBar(
-        title: const Text('症状自查'),
+        title: Text(tr('症状自查')),
         actions: [
           if (_selected.isNotEmpty)
             TextButton(
@@ -273,7 +274,7 @@ class _SymptomCheckScreenState extends State<SymptomCheckScreen> {
                 _tempKey = null;
                 _clues.clear();
               }),
-              child: const Text('清空'),
+              child: Text(tr('清空')),
             ),
         ],
       ),
@@ -285,7 +286,7 @@ class _SymptomCheckScreenState extends State<SymptomCheckScreen> {
             return Padding(
               padding: const EdgeInsets.fromLTRB(4, 0, 4, 12),
               child: Text(
-                '把符合自己的描述选上（每题最多一项），选 $_minAnswered 题以上再辨证。',
+                trf('把符合自己的描述选上（每题最多一项），选 {0} 题以上再辨证。', [_minAnswered]),
                 style: TextStyle(fontSize: 12, height: 1.6, color: cs.onSurfaceVariant),
               ),
             );
@@ -299,8 +300,8 @@ class _SymptomCheckScreenState extends State<SymptomCheckScreen> {
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
-                    const Text('【第一步·寒热总纲】先分阴阳：你主要是怕冷还是发热？',
-                        style: TextStyle(
+                    Text(tr('【第一步·寒热总纲】先分阴阳：你主要是怕冷还是发热？'),
+                        style: const TextStyle(
                             fontSize: 13,
                             fontWeight: FontWeight.bold,
                             height: 1.5)),
@@ -314,7 +315,7 @@ class _SymptomCheckScreenState extends State<SymptomCheckScreen> {
                           children: [
                             for (final t in DiagnosticRules.temperaturePatterns)
                               ChoiceChip(
-                                label: Text('${t.label} → ${t.targetMeridian}',
+                                label: Text('${trTokens(t.label)} → ${termShort(t.targetMeridian)}',
                                     style: const TextStyle(fontSize: 12)),
                                 selected: _tempKey == t.key,
                                 onSelected: (_) =>
@@ -327,9 +328,9 @@ class _SymptomCheckScreenState extends State<SymptomCheckScreen> {
                           Padding(
                             padding: const EdgeInsets.only(top: 8),
                             child: Text(
-                              DiagnosticRules.temperaturePatterns
+                              trTokens(DiagnosticRules.temperaturePatterns
                                   .firstWhere((t) => t.key == _tempKey)
-                                  .description,
+                                  .description),
                               style: TextStyle(
                                   fontSize: 11,
                                   height: 1.5,
@@ -353,7 +354,7 @@ class _SymptomCheckScreenState extends State<SymptomCheckScreen> {
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
-                    Text('【第二步·进阶线索】（选填，可多选）寒热错杂、真假难辨时勾这几条',
+                    Text(tr('【第二步·进阶线索】（选填，可多选）寒热错杂、真假难辨时勾这几条'),
                         style: TextStyle(
                             fontSize: 13,
                             fontWeight: FontWeight.bold,
@@ -367,7 +368,7 @@ class _SymptomCheckScreenState extends State<SymptomCheckScreen> {
                         for (final e
                             in DiagnosticRules.zhenJiaClueKeys.entries)
                           FilterChip(
-                            label: Text(e.key,
+                            label: Text(trTokens(e.key),
                                 style: const TextStyle(fontSize: 12)),
                             selected: _clues.contains(e.value),
                             onSelected: (on) => setState(() {
@@ -393,7 +394,7 @@ class _SymptomCheckScreenState extends State<SymptomCheckScreen> {
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
-                  Text(q.question,
+                  Text(trTokens(q.question),
                       style: const TextStyle(
                           fontSize: 13,
                           fontWeight: FontWeight.bold,
@@ -405,7 +406,7 @@ class _SymptomCheckScreenState extends State<SymptomCheckScreen> {
                     children: [
                       for (var oi = 0; oi < q.options.length; oi++)
                         ChoiceChip(
-                          label: Text(q.options[oi],
+                          label: Text(trTokens(q.options[oi]),
                               style: const TextStyle(fontSize: 12)),
                           selected: _selected[q.key] == oi,
                           onSelected: (_) => _pick(q, oi),
@@ -425,10 +426,10 @@ class _SymptomCheckScreenState extends State<SymptomCheckScreen> {
             onPressed: enough ? _runDiagnosis : null,
             icon: const Icon(Icons.playlist_add_check, size: 18),
             label: Text(enough
-                ? '开始辨证（十问已选 ${_selected.length} 项）'
+                ? trf('开始辨证（十问已选 {0} 项）', [_selected.length])
                 : _tempKey == null
-                    ? '请先选寒热总纲'
-                    : '十问至少选 $_minAnswered 项'),
+                    ? tr('请先选寒热总纲')
+                    : trf('十问至少选 {0} 项', [_minAnswered])),
             style: FilledButton.styleFrom(
                 minimumSize: const Size.fromHeight(46)),
           ),

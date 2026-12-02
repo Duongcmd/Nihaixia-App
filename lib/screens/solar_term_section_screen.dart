@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import '../widgets/state_view.dart';
 import 'package:nihaisha_app/services/solar_term_service.dart';
 import 'package:nihaisha_app/widgets/solar_term_widgets.dart';
+import '../i18n/i18n.dart';
 
 /// 节气养生独立板块。
 ///
@@ -56,7 +57,7 @@ class _SolarTermSectionScreenState extends State<SolarTermSectionScreen> {
   Widget build(BuildContext context) {
     final cs = Theme.of(context).colorScheme;
     return Scaffold(
-      appBar: AppBar(title: const Text('节气养生')),
+      appBar: AppBar(title: Text(tr('节气养生'))),
       body: ListView(
         padding: const EdgeInsets.all(16),
         children: [
@@ -71,7 +72,7 @@ class _SolarTermSectionScreenState extends State<SolarTermSectionScreen> {
             if (_current != null) _currentCard(cs, _current!),
             const SizedBox(height: 16),
             Text(
-              '二十四节气养生',
+              tr('二十四节气养生'),
               style: TextStyle(
                 fontSize: 14,
                 fontWeight: FontWeight.bold,
@@ -108,8 +109,8 @@ class _SolarTermSectionScreenState extends State<SolarTermSectionScreen> {
                 Expanded(
                   child: Text(
                     info.currentTerm.isEmpty
-                        ? '当前节气'
-                        : '当前节气 · ${info.currentTerm}',
+                        ? tr('当前节气')
+                        : '${tr('当前节气')} · ${term(info.currentTerm)}',
                     style: TextStyle(
                       fontSize: 16,
                       fontWeight: FontWeight.bold,
@@ -119,7 +120,7 @@ class _SolarTermSectionScreenState extends State<SolarTermSectionScreen> {
                 ),
                 if (info.daysLeft > 0)
                   Text(
-                    '距${info.nextTerm} ${info.daysLeft} 天',
+                    trf('距{0} {1} 天', [termShort(info.nextTerm), info.daysLeft]),
                     style: TextStyle(fontSize: 12, color: cs.onSurfaceVariant),
                   ),
               ],
@@ -131,14 +132,14 @@ class _SolarTermSectionScreenState extends State<SolarTermSectionScreen> {
                   Icon(Icons.calendar_today_outlined,
                       size: 14, color: cs.onSurfaceVariant),
                   const SizedBox(width: 4),
-                  Text('约 ${info.approxDate}',
+                  Text('${tr('约')} ${trTokens(info.approxDate)}',
                       style: TextStyle(fontSize: 12, color: cs.onSurfaceVariant)),
                   if (info.solarLongitude > 0) ...[
                     const SizedBox(width: 12),
                     Icon(Icons.wb_sunny_outlined,
                         size: 14, color: cs.onSurfaceVariant),
                     const SizedBox(width: 4),
-                    Text('太阳黄经 ${info.solarLongitude}°',
+                    Text('${tr('太阳黄经')} ${info.solarLongitude}°',
                         style: TextStyle(fontSize: 12, color: cs.onSurfaceVariant)),
                   ],
                 ],
@@ -147,10 +148,10 @@ class _SolarTermSectionScreenState extends State<SolarTermSectionScreen> {
             if (knowledge != null && knowledge.phenology.isNotEmpty)
               phenologyChips(cs, knowledge.phenology),
             const SizedBox(height: 8),
-            Text(healthText, style: const TextStyle(fontSize: 13, height: 1.6)),
+            Text(trTokens(healthText), style: const TextStyle(fontSize: 13, height: 1.6)),
             if (knowledge != null) ...[
               const SizedBox(height: 10),
-              solarTermBlock(cs, Icons.menu_book_outlined, '倪师解析', knowledge.niShi),
+              solarTermBlock(cs, Icons.menu_book_outlined, tr('倪师解析'), trTokens(knowledge.niShi)),
             ],
           ],
         ),
@@ -166,8 +167,8 @@ class _SolarTermSectionScreenState extends State<SolarTermSectionScreen> {
         borderRadius: BorderRadius.circular(8),
       ),
       child: Text(
-        '倪师原话请以《人纪》《天纪》等著作为准。以上节气养生内容属中医文化科普，'
-        '不构成医疗诊断，如有不适请及时就医。',
+        tr('倪师原话请以《人纪》《天纪》等著作为准。以上节气养生内容属中医文化科普，'
+            '不构成医疗诊断，如有不适请及时就医。'),
         style: TextStyle(fontSize: 11, color: cs.onSurfaceVariant, height: 1.5),
       ),
     );
@@ -205,7 +206,7 @@ class _TermCardState extends State<_TermCard> {
                     children: [
                       Expanded(
                         child: Text(
-                          k.term,
+                          term(k.term),
                           style: TextStyle(
                             fontSize: 15,
                             fontWeight: FontWeight.bold,
@@ -216,7 +217,7 @@ class _TermCardState extends State<_TermCard> {
                       if (k.phenology.isNotEmpty)
                         Expanded(
                           child: Text(
-                            k.phenology.join(' · '),
+                            k.phenology.map((p) => trTokens(p)).join(' · '),
                             textAlign: TextAlign.end,
                             style: TextStyle(
                               fontSize: 11,
@@ -233,7 +234,7 @@ class _TermCardState extends State<_TermCard> {
                   ),
                   const SizedBox(height: 6),
                   Text(
-                    k.health,
+                    trTokens(k.health),
                     style: const TextStyle(fontSize: 13, height: 1.6),
                   ),
                   const SizedBox(height: 6),
@@ -243,7 +244,7 @@ class _TermCardState extends State<_TermCard> {
                           size: 14, color: cs.onSurfaceVariant),
                       const SizedBox(width: 4),
                       Text(
-                        _expanded ? '收起详情' : '查看倪师解析·起居·食疗',
+                        _expanded ? tr('收起详情') : tr('查看倪师解析·起居·食疗'),
                         style: TextStyle(fontSize: 12, color: cs.onSurfaceVariant),
                       ),
                     ],
@@ -262,20 +263,20 @@ class _TermCardState extends State<_TermCard> {
                   solarTermBlock(
                     cs,
                     Icons.self_improvement_outlined,
-                    '起居调摄',
+                    tr('起居调摄'),
                     k.dailyRegimen.isNotEmpty
-                        ? k.dailyRegimen
-                        : '顺时起居，寒温适度，起居有常。',
+                        ? trTokens(k.dailyRegimen)
+                        : tr('顺时起居，寒温适度，起居有常。'),
                   ),
                   solarTermBlock(
                     cs,
                     Icons.local_dining_outlined,
-                    '食疗建议',
+                    tr('食疗建议'),
                     k.dietRecipe.isNotEmpty
-                        ? k.dietRecipe
-                        : '饮食有节，因时制宜，少辛增润。',
+                        ? trTokens(k.dietRecipe)
+                        : tr('饮食有节，因时制宜，少辛增润。'),
                   ),
-                  solarTermBlock(cs, Icons.menu_book_outlined, '倪师解析', k.niShi),
+                  solarTermBlock(cs, Icons.menu_book_outlined, tr('倪师解析'), trTokens(k.niShi)),
                 ],
               ),
             ),
